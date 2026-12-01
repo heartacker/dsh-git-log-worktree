@@ -2,7 +2,7 @@
 
 This bundle replaces the `forge-panel` row of the "Change requests &
 worktrees" bundle; every other row still loads from the shipped packages.
-Three upgrades:
+Five upgrades:
 
 ## 1. Mid-conversation worktree binding
 
@@ -26,6 +26,21 @@ directory.
 The file tree (side pane and "All files" dropdown) gains collapse-all /
 expand-all buttons below its search box, acting on the directory tree. The
 toolbar's ⌃⌄ button keeps collapsing the diff file sections.
+
+## 4. Smart release of a cleaned-up worktree
+
+When the worktree the session works in is gone but was cleaned up
+deliberately — its git registration removed (`git worktree remove`) or its
+branch deleted — the next message continues in the project directory instead
+of waiting on the restore card. A removal that left the registration and
+branch behind (an external or accidental deletion) keeps the shipped card.
+
+## 5. Worktree bar above the composer
+
+While the session works inside its bound worktree, a compact bar above the
+composer shows the branch, folder, and base commit; hover shows the full
+path. It hides during creations and restorations and while working outside
+the worktrees.
 
 ## Requirements
 

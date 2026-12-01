@@ -175,6 +175,88 @@ export async function apply(ctx, config) {
         }
       }
     }
+
+    /**
+     * Smart release of a removed worktree. The shipped flow holds every
+     * entering message on the restore card while the checked-out worktree
+     * directory is gone. A worktree that was cleaned up deliberately —
+     * `git worktree remove`, with or without deleting the branch — is an
+     * ended piece of work, not an accident to recover from: continue in the
+     * project directory instead of holding the message. A removal that left
+     * the branch and a stale registration behind (a deleted directory,
+     * possibly from outside) keeps the shipped card.
+     */
+    async missingFor(session, signal) {
+      const missing = await super.missingFor(session, signal)
+      if (missing === null || signal.aborted) return missing
+      const state = this.worktreeState(session)
+      if (state?.restoring === true || state?.locked === true) return missing
+      let deliberate = missing.branchExists === false
+      if (!deliberate) deliberate = await this.#registrationGone(session, signal)
+      if (!deliberate) return missing
+      try {
+        await this.continueInProject(session, signal)
+        return null
+      } catch (error) {
+        signal.throwIfAborted()
+        return missing
+      }
+    }
+
+    /**
+     * Whether the Session's created worktree no longer appears in
+     * `git worktree list` — the state `git worktree remove` leaves behind.
+     * Runs under the Session's sandbox policy like the panel's own Git
+     * calls; any failure answers "still registered" so the shipped card
+     * shows instead.
+     */
+    async #registrationGone(session, signal) {
+      const state = this.worktreeState(session)
+      const created = state?.created
+      if (created === null || created === undefined) return false
+      const home = this.home
+      try {
+        const probe = AbortSignal.any([signal, AbortSignal.timeout(10_000)])
+        const policy = home.sandboxPolicy.resolve({ session })
+        const program = await home.subprocess.resolveExecutable(this.config.gitCommand ?? 'git', undefined, probe)
+        const command = [program, '--no-optional-locks', '-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false', 'worktree', 'list', '--porcelain']
+        const argv = policy.mode === 'danger-full-access'
+          ? command
+          : (await home.sandbox.confine(command, { ...policy, mode: policy.mode }, probe)).argv
+        const child = home.subprocess.spawn({
+          argv,
+          cwd: created.repositoryRoot,
+          env: {
+            ...Object.fromEntries([
+              'GIT_DIR', 'GIT_WORK_TREE', 'GIT_COMMON_DIR', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY',
+              'GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_CONFIG', 'GIT_CONFIG_PARAMETERS', 'GIT_CONFIG_COUNT',
+              'GIT_CEILING_DIRECTORIES', 'GIT_PREFIX', 'GIT_SHALLOW_FILE', 'GIT_GRAFT_FILE',
+              'GIT_REPLACE_REF_BASE', 'GIT_ATTR_SOURCE',
+            ].map(key => [key, undefined])),
+            GIT_TERMINAL_PROMPT: '0',
+            GIT_OPTIONAL_LOCKS: '0',
+            GIT_NO_LAZY_FETCH: '1',
+            LC_ALL: 'C',
+          },
+          signal: probe,
+          stdio: { stdin: 'ignore', stdout: { maxBytes: 1 << 21 }, stderr: { maxBytes: 1 << 16 } },
+        })
+        try {
+          const outcome = await child.done
+          if (probe.aborted || outcome.exitCode !== 0) return false
+          const listed = child.collected.stdout.readFrom(0).text
+          const normalize = value => value.replaceAll('\\', '/').replace(/\/+$/, '').toLowerCase()
+          return !listed.split(/\r?\n/).some(
+            line => line.startsWith('worktree ') && normalize(line.slice('worktree '.length).trim()) === normalize(created.path),
+          )
+        } finally {
+          child.terminate()
+          await child.waitForExit()
+        }
+      } catch {
+        return false
+      }
+    }
   }
 
   await ctx.plugin(ForgeWorktreeBindPanel, config)

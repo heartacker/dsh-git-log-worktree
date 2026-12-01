@@ -11,6 +11,8 @@ session's first message; this bundle adds what it leaves out:
 | **Mid-conversation binding** | A worktree the agent creates with `create_worktree` **during** a conversation now associates with that session |
 | **Directory-following history** | Every creation is remembered; `cd` into any of the session's past worktrees and the panel rebinds to it, falling back to the newest while working elsewhere |
 | **File-tree collapse controls** | The changes-tab file tree (side pane and "All files" dropdown) gains collapse-all / expand-all buttons |
+| **Smart worktree release** | A worktree cleaned up with `git worktree remove` (with or without the branch) reads as finished work: the next message continues in the project directory instead of waiting on the restore card |
+| **Worktree bar** | A compact bar above the composer shows the bound branch, folder, and base commit while the session works in its worktree |
 
 Once bound, the panel behaves exactly as the official flow does: the session
 row shows the branch chip, the changes tab treats the worktree as the
@@ -122,6 +124,23 @@ flowchart TD
     m --> d
     d --> n["Toolbar chevrons button<br/>collapses the diff file sections"]
 ```
+
+### 4. Smart release of a cleaned-up worktree
+
+When the agent finishes in a worktree and removes it with
+`git worktree remove` (optionally deleting the branch too), that is finished
+work, not an accident: the next message continues in the project directory
+instead of waiting on the restore card. A directory that vanished while its
+git registration and branch remain — an external or accidental deletion —
+still gets the shipped card with **Restore** and **Continue in project**.
+
+### 5. Worktree bar above the composer
+
+While the session works inside its bound worktree, a compact bar above the
+composer shows the branch, the worktree folder, and the base commit at a
+glance; hover shows the full path. It hides while a creation or restoration
+runs (those states have their own cards) and when the session works outside
+its worktrees.
 
 ## Configuration
 
