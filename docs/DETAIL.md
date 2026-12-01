@@ -1,28 +1,50 @@
-# git-log-tree — 变更请求面板增强
+# git-log-tree — change-request panel upgrades
 
-本插件替换「变更请求与工作树」组合包的面板行（`forge-panel`），其余行仍从官方包加载。三项增强：
+This bundle replaces the `forge-panel` row of the "Change requests &
+worktrees" bundle; every other row still loads from the shipped packages.
+Three upgrades:
 
-## 1. 对话中途的工作树绑定
+## 1. Mid-conversation worktree binding
 
-面板的 `forgeWorktree` 投影原本忽略首轮之后的 `created` 记录；本插件包装该投影，使 `create_worktree` 工具在对话**中途**创建的工作树也与会话关联。会话目录位于自建工作树内时：工作区行显示分支角标，本地变更以创建时的基准提交为对比基准，目录被删后提供原位恢复。
+The panel's `forgeWorktree` projection normally ignores `created` records
+after the first turn; this bundle wraps the projection so worktrees created
+by the `create_worktree` tool **during** a conversation associate with the
+session too. While the session's directory is inside a created checkout:
+the session row shows the branch chip, local changes diff against the
+creation's base commit, and a deleted directory offers in-place restore.
 
-## 2. 历史工作树与目录跟随
+## 2. Past worktrees and directory following
 
-每次创建都记入投影的 `history` 字段。会话 `cd` 进任一自己创建的工作树时，绑定自动切换到那一个；不在其中时绑定最新创建的。查看全部历史工作树可用 `git worktree list` 或 `.agents/worktrees/` 目录。
+Every creation is recorded in the projection's `history` field. When the
+session `cd`s into any of its created worktrees, the binding switches to
+that one; while it works elsewhere, the newest creation stays bound. List
+all of them with `git worktree list` or the repo's `.agents/worktrees/`
+directory.
 
-## 3. 文件树折叠控制
+## 3. File-tree collapse controls
 
-文件树（侧栏与"全部文件"下拉菜单）的搜索框下方新增「全部折叠 / 全部展开」按钮，作用于目录树。工具栏原有的 ⌃⌄ 按钮仍负责 diff 文件段的折叠。
+The file tree (side pane and "All files" dropdown) gains collapse-all /
+expand-all buttons below its search box, acting on the directory tree. The
+toolbar's ⌃⌄ button keeps collapsing the diff file sections.
 
-## 要求
+## Requirements
 
-- 保持官方「变更请求与工作树」组合包启用：本插件只替换其中的 `forge-panel` 行。
-- 官方文件树本身要求变更标签页容器 ≥ 760px 宽；更窄时自动退回下拉框，折叠按钮在下拉菜单里同样可用。
+- Keep the official "Change requests & worktrees" bundle enabled: only its
+  `forge-panel` row is replaced.
+- The official file tree itself needs a changes-tab width of 760px or more;
+  narrower tabs fall back to the dropdown, where the collapse buttons work
+  the same way.
 
-## 限制
+## Limitations
 
-- 中途绑定没有基准分支名（服务记录只带基准提交），悬停提示显示提交号。
-- 每会话同一时刻一个绑定（按目录所在，否则最新）；其余历史工作树以普通 git 工作树存在。
-- `client.js` 为官方面板构建的补丁副本；DSH 升级重塑面板包时本插件会加载失败，届时更新或移除。安装/移除后刷新页面。
+- Mid-conversation bindings carry no base branch name (the service record
+  holds the base commit only), so the tooltip shows the commit.
+- One binding per session at a time (the worktree containing the current
+  directory, else the newest); other past worktrees remain ordinary Git
+  worktrees.
+- `client.js` is a patched copy of the official panel build; a DSH upgrade
+  that reshapes the panel package fails this bundle loudly — update or
+  remove it then. Refresh the page after installing or removing.
 
-安装或移除会使会话投影按新规则重新折叠（`stateVersion` 抬高两级），移除后自动折回官方语义。
+Installing or removing refolds sessions under the new rules (`stateVersion`
+is two above the shipped one); removal folds them back to shipped semantics.

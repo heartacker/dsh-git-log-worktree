@@ -1,124 +1,193 @@
 # git-log-tree
 
-DeepSeek Harness「变更请求与工作树」面板的增强插件，补齐三件官方面板不做的事：
+English | [中文](README.zh.md)
 
-| 能力 | 说明 |
+Change-request panel upgrades for DeepSeek Harness. The shipped panel tracks
+only worktrees requested through the "New worktree" checkbox before a
+session's first message; this bundle adds what it leaves out:
+
+| Feature | What it does |
 |---|---|
-| **对话中途绑定** | agent 在对话中途用 `create_worktree` 创建的工作树，也关联进面板（官方只认首条消息前复选框流程创建的） |
-| **目录跟随** | 会话 `cd` 进自己创建过的任一历史工作树，面板自动切换绑定到那一个；离开时回到最新创建的 |
-| **文件树折叠控制** | 文件树（侧栏与"全部文件"下拉菜单）新增"全部折叠 / 全部展开"按钮 |
+| **Mid-conversation binding** | A worktree the agent creates with `create_worktree` **during** a conversation now associates with that session |
+| **Directory-following history** | Every creation is remembered; `cd` into any of the session's past worktrees and the panel rebinds to it, falling back to the newest while working elsewhere |
+| **File-tree collapse controls** | The changes-tab file tree (side pane and "All files" dropdown) gains collapse-all / expand-all buttons |
 
-绑定后面板的表现与官方一致：工作区行显示分支角标、变更标签页把该工作树作为会话的检出、本地变更以其**基准提交**为对比基准（无需代码托管远端）、目录被删后出现恢复卡片。
+Once bound, the panel behaves exactly as the official flow does: the session
+row shows the branch chip, the changes tab treats the worktree as the
+session's checkout, local changes diff against the creation's **base commit**
+(no code host required), and a deleted directory offers in-place restore.
 
-## 安装
+## Install
 
-### 从本地目录安装（当前方式）
+### From a local checkout
 
 ```powershell
-# 在 DSH 会话里让 agent 执行，或用 CLI：
 dsh plugin install file:C:/path/to/git-log-tree
 ```
 
-安装后保持官方「变更请求与工作树」（Change requests & worktrees）组合包**启用**——本插件只禁用其中的 `forge-panel` 行并以自己的行替换它，`worktree`、`tool-worktree`、`forge`、`forge-github`、`forge-session` 仍从官方包加载。
+Keep the official **Change requests & worktrees** bundle enabled — this
+bundle disables only its `forge-panel` row and replaces it with its own; the
+`worktree`, `tool-worktree`, `forge`, `forge-github` and `forge-session` rows
+keep loading from the shipped packages.
 
-安装或移除后**刷新一次页面**（F5）让新的客户端模块随启动图加载。
+Refresh the page (F5) after installing or removing, so the new client module
+loads with the boot graph.
 
-### 从插件市场安装（发布后）
+### From a plugin market
 
-发布到市场索引后，在「插件市场」页面搜索 `git-log-tree` 安装，或：
+Once listed: search `git-log-tree` in **Plugins → Discover**, or:
 
 ```powershell
 dsh plugin install git-log-tree
 ```
 
-## 使用指南
+## Usage
 
-### 1. 对话中途创建工作树
+### 1. Create a worktree mid-conversation
 
-在任意 git 仓库的会话里，直接让 agent 创建工作树：
+In any session inside a Git repository:
 
-> 帮我隔离这次改动：create_worktree，名字用 dsh/feat/xxx
+> isolate this change: create_worktree, name it dsh/feat/xxx
 
-创建后面板（右侧栏「变更请求」标签）立刻关联：工作区行的分支角标、以基准提交为底的本地变更、恢复流程全部可用。命名建议遵循 `dsh/<类型>/<简短描述>`（feat / fix / chore / docs / refactor），可写进 `~/.dsh/AGENTS.md` 作为全局规则。
+The panel binds immediately: branch chip on the session row, local changes
+based on the base commit, restore flow armed. Follow the
+`dsh/<type>/<short-description>` naming rule (feat / fix / chore / docs /
+refactor) — consider adding it to `~/.dsh/AGENTS.md` as a global rule.
 
-### 2. 查看与切换历史工作树
+### 2. Switch between past worktrees
 
-一个会话先后创建多个工作树后：
+- **List them**: `git worktree list`, or look in the repo's
+  `.agents/worktrees/` directory.
+- **Go back to one**: have the agent run
+  `working_directory cd <that worktree's path>` — the panel rebinds to it and
+  shows its branch and local changes.
+- While the session works outside its created worktrees, the newest creation
+  stays bound.
 
-- **看清单**：仓库里 `git worktree list`，或看 `.agents/worktrees/` 目录（工作树都收在仓库的 `.agents/worktrees/<名字>` 下）；
-- **切回某一个**：让 agent `working_directory cd <那个工作树的路径>`（或直接说"切到 xxx 工作树"）——面板自动重绑到它，显示它的分支和本地变更；
-- 会话不在任何自建工作树内时，面板绑定**最新**创建的那个。
+### 3. File tree and collapse buttons
 
-### 3. 文件树与折叠按钮
+- At a changes-tab width of **760px or more**, the left file tree appears
+  (200–600px, drag its separator); below that the "All files" dropdown takes
+  over. The toolbar's tree icon cycles left → right → hidden.
+- The buttons below the tree's search box collapse / expand all
+  **directories**; the toolbar's ⌃⌄ button collapses / expands the **diff
+  file sections** (it folds into the More menu on narrow toolbars).
 
-- 变更标签页容器宽度 **≥ 760px** 时，左侧出现可拖宽（200–600px）的文件树；低于 760px 自动退回"全部文件"下拉框。工具栏的树形图标按钮可切换 左侧 → 右侧 → 隐藏。
-- 文件树搜索框下方有 **全部折叠 / 全部展开** 按钮（作用于目录树）；工具栏的 ⌃⌄ 双箭头按钮折叠/展开 **diff 文件段**（窄工具栏时收进"更多"菜单）。
+## Configuration
 
-## 配置
+None of its own. The panel's Config (git timeouts, branch limits, …) follows
+the official `forge-panel` schema and defaults; adjust it on the
+`git-log-tree` row of the Plugins page.
 
-无独立配置项。面板的 Config（git 超时、分支数上限等）沿用官方 `forge-panel` 的模式与默认值，可在插件页 `git-log-tree` 行上调整。
+## Known limitations
 
-## 已知限制
+- Mid-conversation bindings carry no base **branch** name (the service
+  record holds the base commit only), so the tooltip shows the commit.
+- One binding per session at a time: the worktree containing the current
+  directory, else the newest creation. Other past worktrees remain ordinary
+  Git worktrees.
+- `client.js` is a patched copy of the installed release's official panel
+  build (retagged module id plus the collapse buttons). A DSH upgrade that
+  reshapes the panel package fails this bundle loudly — regenerate
+  `client.js` (below) or remove the bundle.
 
-- 中途绑定没有基准**分支名**（服务记录只带基准提交），悬停提示显示提交号而非分支名。
-- 每会话一个绑定：按当前目录所在的工作树，否则最新创建的；其他历史工作树以普通 git 工作树存在。
-- `client.js` 是当前安装的官方面板构建的**补丁副本**（改了模块 id + 增补折叠按钮）。DSH 升级改变面板包结构时本插件会 loudly 失败——按下面「再生成 client.js」更新，或先移除本插件。
+## Developer guide
 
-## 开发者指南
-
-### 目录结构
+### Layout
 
 ```
 git-log-tree/
-├── index.js           宿主半边：动态导入官方包，替换面板行，注册替换投影
-├── relax.js           投影规则（纯函数）：中途绑定 + 目录跟随 + 历史记录
-├── client.js          官方面板客户端构建的补丁副本（见下）
-├── cordis.patch.yml   行补丁：禁用 forge-panel，插入 git-log-tree 行
-├── locale/            插件页标题与描述（zh / en）
-├── docs/DETAIL.md     插件详情页文档
-└── icon.svg           插件图标
+├── index.js           host half: imports shipped packages through the
+│                      running Loader, replaces the panel row, substitutes
+│                      the projection at registration time
+├── relax.js           the projection rules (pure): mid-conversation binding,
+│                      directory following, creation history
+├── client.js          patched copy of the official panel client build
+├── cordis.patch.yml   row patch: disable forge-panel, insert git-log-tree
+├── locale/            plugin-page title and description (zh / en)
+├── docs/DETAIL*.md    plugin detail pages
+└── icon.svg           plugin icon
 ```
 
-宿主半边**不能静态 import `@deepseek-ai/*`**（Node 会从本包目录解析而失败），因此通过运行中 Loader 的 `internal.import` 以安装目录为锚解析——这也保证拿到与运行时相同的模块实例（同一个 `Service.init` symbol）。
+The host half must not import `@deepseek-ai/*` statically (profile-installed
+packages resolve from their own directory and fail); it resolves them with
+the running Loader's `internal.import` anchored at the installation, which
+also yields the same module instances (same `Service.init` symbol) the
+runtime uses.
 
-### 投影替换的工作方式
+### How the projection substitution works
 
-面板服务初始化时向 `sessionProjections` 注册 `forgeWorktree` 投影。本插件在注册瞬间把定义替换为放宽版（`relax.js`）：
+During service init the panel registers its `forgeWorktree` projection; this
+bundle swaps the definition at registration time (`relax.js`):
 
-- `stateVersion` 比官方高 2（v6 已发布过一版无历史的规则，加 `history` 字段需再抬一次），安装后既有会话自动重折叠、移除后折回官方语义；
-- `stateSchema` 扩展了 `history` 字段（记录全部创建，官方 `.strict()` 模式下必须显式扩展）；
-- 折叠规则：首条消息前的复选框流程**原样**走官方规则；`step/start` 之后的 `plugin:worktree/created` 记录也绑定（取最新）；此后每次目录变更，绑定重选为"包含当前目录的那一个，否则最新"。
+- `stateVersion` is two above the shipped one (the +1 form was published
+  once without the history field), so installing refolds existing sessions
+  and removing refolds them back to shipped semantics;
+- the state schema is extended with a `history` field (the shipped schema is
+  `.strict()`, so the extension is explicit);
+- the fold keeps the pre-first-message checkbox flow on shipped rules;
+  `plugin:worktree/created` records after the first step bind too, and every
+  working-directory change re-picks the binding: the creation containing the
+  current directory, else the newest.
 
-### DSH 升级后再生成 client.js
+The row activation also tolerates the loader's swap race: the predecessor's
+projection registration can still be releasing while the new row activates,
+so init retries with backoff (the projection registration is the first
+operation of the shipped init, which makes a whole-init retry clean).
 
-```powershell
-# 1. 从新安装复制官方构建（ASAR 内路径，用 DSH 自带 node 读）：
-#    <DSH_INSTALL_DIR 的上一级>/dsh-experimental-client-ui-forge/lib/client.js
-# 2. 把开头的 window.__ModuleLoader__.load({id:`@deepseek-ai/dsh-experimental-client-ui-forge`
-#    改成 id:`git-log-tree`，去掉 sourceMappingURL 注释；
-# 3. 重新打"全部折叠/全部展开"补丁（锚点见 .dsh-debug/patch-tree-buttons.js 的做法：
-#    在 ChangedFiles 的 search 行与 rows 行之间插入按钮行，模块作用域加 forgeTreeDirectories）。
+### Regenerating client.js after a DSH upgrade
+
+Copy the official build
+`<install scope>/dsh-experimental-client-ui-forge/lib/client.js`, retag the
+opening `window.__ModuleLoader__.load({id: ...})` to `git-log-tree`, drop the
+`sourceMappingURL` comment, and re-apply the collapse-buttons patch (see the
+anchors in the repository history or `ChangedFiles.tsx`: a module-scope
+`forgeTreeDirectories` helper plus a button row between the search box and
+the rows list). The patch script fails loudly on anchor mismatch rather than
+writing a broken file.
+
+### Publishing
+
+1. Fill `repository` and `author` in `package.json`.
+2. Bump `version`, commit.
+3. `npm publish` — then verify `dist-tags.latest` and the tarball on
+   `registry.npmjs.org` before submitting anywhere (fresh names can sit
+   behind a `0.0.0-stage` placeholder).
+4. Submit to the [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin)
+   list: one PR adding `data/plugins/<owner>__git-log-tree.yml` (category
+   `git`). After merge, the catalog's npm package and CDN index update
+   automatically.
+
+> **License note**: `client.js` is a derived copy of the official panel
+> build. The DSH packages ship MIT; check the installed
+> `@deepseek-ai/dsh-experimental-client-ui-forge` license field of your
+> release before redistributing.
+
+### Screenshots (market detail page)
+
+Add 1–8 images under `assets/` and a `screenshots.json` next to
+`package.json`:
+
+```json
+["assets/screenshot-1.png", "assets/screenshot-2.png"]
 ```
 
-锚点若因升级失配，补丁脚本会因"anchor not unique"报错而不会写坏文件。
+Suggested shots: ① the changes tab wide enough to show the tree pane with
+the collapse buttons, ② a session row with the worktree branch chip after a
+mid-conversation `create_worktree`, ③ the missing-worktree restore card.
+Market cards want a raster icon (`png/jpg/webp`, square ~96px); SVG is not
+accepted — without one the card falls back to your GitHub avatar.
 
-### 发布
-
-1. 在 `package.json` 补上 `repository`、`author` 等字段；
-2. 更新 `version`，提交 git；
-3. `npm publish`（或 `pnpm publish`）；
-4. 若要进 DSH 插件市场索引，按索引维护方的方式提交包名。
-
-> **许可注意**：`client.js` 包含 DeepSeek 官方面板构建的派生副本。DSH 及其面板包以 MIT 发布时可按原许可再分发；发布前请核对当时安装的 `@deepseek-ai/dsh-experimental-client-ui-forge` 的 `license` 字段。
-
-### 回滚
+### Rollback
 
 ```powershell
 dsh plugin remove git-log-tree
 ```
 
-官方 `forge-panel` 行自动恢复，所有会话按官方规则重新折叠。
+The official `forge-panel` row comes back and every session refolds under
+the shipped rules.
 
 ---
 
-兼容性：DSH 0.2.2-rc.5（面板包 `@deepseek-ai/dsh-experimental-client-ui-forge` 同版本）。
+Compatibility: DSH 0.2.2-rc.5 (panel package
+`@deepseek-ai/dsh-experimental-client-ui-forge` of the same release).
