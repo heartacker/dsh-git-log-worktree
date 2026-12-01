@@ -4,6 +4,17 @@
   "type": "module",
   "description": "Change-request panel upgrades for DeepSeek Harness: mid-conversation worktree binding, directory-following history, and file-tree collapse controls.",
   "license": "MIT",
+  "author": "YOUR_NAME",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/YOUR_GITHUB_USERNAME/git-log-tree.git"
+  },
+  "engines": {
+    "dsh": ">=0.2.2-rc.5 <0.3.0-0"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh": ">=0.2.2-rc.5 <0.3.0-0"
+  },
   "keywords": [
     "dsh",
     "deepseek-harness",
