@@ -12,6 +12,17 @@ DeepSeek Harness「变更请求与工作树」面板的增强插件，补齐三�
 
 绑定后面板的表现与官方一致：工作区行显示分支角标、变更标签页把该工作树作为会话的检出、本地变更以其**基准提交**为对比基准（无需代码托管远端）、目录被删后出现恢复卡片。
 
+```mermaid
+flowchart LR
+    agent["Agent<br/>create_worktree"] --> svc["worktree 服务<br/>建分支 + 检出 + 记录"]
+    svc -->|"plugin:worktree/created"| proj["forgeWorktree 投影<br/>本插件放宽规则"]
+    proj -->|"绑定 created + history"| panel["变更请求面板"]
+    panel --> chip["会话行<br/>分支角标"]
+    panel --> local["本地变更<br/>对比基准提交"]
+    panel --> restore["目录被删后<br/>恢复卡片"]
+    style proj fill:#e8f2ff,stroke:#5b9bd5,stroke-width:2px
+```
+
 ## 安装
 
 ### 从本地目录安装
@@ -42,6 +53,28 @@ dsh plugin install dsh-git-log-worktree
 
 创建后面板（右侧栏「变更请求」标签）立刻关联：工作区行的分支角标、以基准提交为底的本地变更、恢复流程全部可用。命名建议遵循 `dsh/<类型>/<简短描述>`（feat / fix / chore / docs / refactor），可写进 `~/.dsh/AGENTS.md` 作为全局规则。
 
+```mermaid
+sequenceDiagram
+    autonumber
+    participant S as 会话
+    participant W as worktree 服务
+    participant P as 投影
+    participant U as 面板
+    rect rgb(240, 240, 240)
+        Note over S,U: 官方流程——首条消息前的复选框
+        S->>W: 请求工作树，from = main
+        W->>P: created 记录，首轮之前
+        P->>U: 绑定，已知基准分支
+    end
+    rect rgb(232, 245, 233)
+        Note over S,U: 本插件——对话中途的工具调用
+        S->>W: create_worktree
+        W->>P: created 记录，首轮之后
+        P--xU: 官方规则忽略
+        P->>U: 放宽规则绑定最新 + 记入 history
+    end
+```
+
 ### 2. 查看与切换历史工作树
 
 一个会话先后创建多个工作树后：
@@ -50,10 +83,27 @@ dsh plugin install dsh-git-log-worktree
 - **切回某一个**：让 agent `working_directory cd <那个工作树的路径>`（或直接说"切到 xxx 工作树"）——面板自动重绑到它，显示它的分支和本地变更；
 - 会话不在任何自建工作树内时，面板绑定**最新**创建的那个。
 
+```mermaid
+flowchart LR
+    a["创建工作树 A"] --> b["创建工作树 B<br/>绑定 = B（最新）"]
+    b -->|"cd 进 A"| c["绑定 = A<br/>面板跟随当前目录"]
+    c -->|"cd 离开 A"| b
+```
+
 ### 3. 文件树与折叠按钮
 
 - 变更标签页容器宽度 **≥ 760px** 时，左侧出现可拖宽（200–600px）的文件树；低于 760px 自动退回"全部文件"下拉框。工具栏的树形图标按钮可切换 左侧 → 右侧 → 隐藏。
 - 文件树搜索框下方有 **全部折叠 / 全部展开** 按钮（作用于目录树）；工具栏的 ⌃⌄ 双箭头按钮折叠/展开 **diff 文件段**（窄工具栏时收进"更多"菜单）。
+
+```mermaid
+flowchart TD
+    w{"变更标签页宽度"}
+    w -->|"≥ 760px"| t["左侧文件树，200-600px<br/>拖动分割条调宽<br/>搜索框下方：全部折叠 / 全部展开"]
+    w -->|"更窄"| m["「全部文件」下拉框<br/>同样带折叠按钮"]
+    t --> d["diff 视图"]
+    m --> d
+    d --> n["工具栏 ⌃⌄ 按钮<br/>折叠 diff 文件段"]
+```
 
 ## 配置
 

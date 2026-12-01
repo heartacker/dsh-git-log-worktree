@@ -17,6 +17,17 @@ row shows the branch chip, the changes tab treats the worktree as the
 session's checkout, local changes diff against the creation's **base commit**
 (no code host required), and a deleted directory offers in-place restore.
 
+```mermaid
+flowchart LR
+    agent["Agent<br/>create_worktree"] --> svc["Worktree service<br/>branch + checkout + record"]
+    svc -->|"plugin:worktree/created"| proj["forgeWorktree projection<br/>relaxed by this bundle"]
+    proj -->|"binds created + history"| panel["Change-request panel"]
+    panel --> chip["Branch chip<br/>on the session row"]
+    panel --> local["Local changes<br/>vs base commit"]
+    panel --> restore["Restore card<br/>when the directory is gone"]
+    style proj fill:#e8f2ff,stroke:#5b9bd5,stroke-width:2px
+```
+
 ## Install
 
 ### From a local checkout
@@ -54,6 +65,28 @@ based on the base commit, restore flow armed. Follow the
 `dsh/<type>/<short-description>` naming rule (feat / fix / chore / docs /
 refactor) — consider adding it to `~/.dsh/AGENTS.md` as a global rule.
 
+```mermaid
+sequenceDiagram
+    autonumber
+    participant S as Session
+    participant W as Worktree service
+    participant P as Projection
+    participant U as Panel
+    rect rgb(240, 240, 240)
+        Note over S,U: Shipped flow — checkbox before the first message
+        S->>W: request worktree, from = main
+        W->>P: created record, before the first step
+        P->>U: binds, base branch known
+    end
+    rect rgb(232, 245, 233)
+        Note over S,U: This bundle — mid-conversation tool call
+        S->>W: create_worktree
+        W->>P: created record, after the first step
+        P--xU: shipped rules ignore it
+        P->>U: relaxed rules bind the newest, record history
+    end
+```
+
 ### 2. Switch between past worktrees
 
 - **List them**: `git worktree list`, or look in the repo's
@@ -64,6 +97,13 @@ refactor) — consider adding it to `~/.dsh/AGENTS.md` as a global rule.
 - While the session works outside its created worktrees, the newest creation
   stays bound.
 
+```mermaid
+flowchart LR
+    a["create worktree A"] --> b["create worktree B<br/>binding = B, the newest"]
+    b -->|"cd into A"| c["binding = A<br/>the panel follows the directory"]
+    c -->|"cd out of A"| b
+```
+
 ### 3. File tree and collapse buttons
 
 - At a changes-tab width of **760px or more**, the left file tree appears
@@ -72,6 +112,16 @@ refactor) — consider adding it to `~/.dsh/AGENTS.md` as a global rule.
 - The buttons below the tree's search box collapse / expand all
   **directories**; the toolbar's ⌃⌄ button collapses / expands the **diff
   file sections** (it folds into the More menu on narrow toolbars).
+
+```mermaid
+flowchart TD
+    w{"Changes-tab width"}
+    w -->|"760px or more"| t["Left file tree, 200-600px<br/>drag the separator to resize<br/>collapse-all / expand-all under the search box"]
+    w -->|"narrower"| m["All-files dropdown<br/>the same collapse buttons"]
+    t --> d["Diff view"]
+    m --> d
+    d --> n["Toolbar chevrons button<br/>collapses the diff file sections"]
+```
 
 ## Configuration
 
