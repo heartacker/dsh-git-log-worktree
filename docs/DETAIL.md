@@ -1,4 +1,4 @@
-# git-log-tree — change-request panel upgrades
+# dsh-git-log-worktree — change-request panel upgrades
 
 This bundle replaces the `forge-panel` row of the "Change requests &
 worktrees" bundle; every other row still loads from the shipped packages.

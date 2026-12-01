@@ -1,4 +1,4 @@
-# git-log-tree: change-request panel upgrades for DeepSeek Harness.
+# dsh-git-log-worktree: change-request panel upgrades for DeepSeek Harness.
 #
 # The forge bundle's own panel row is disabled while this bundle is active;
 # every other row of "Change requests & worktrees" (worktree, tool-worktree,
@@ -8,5 +8,5 @@
 - id: forge-panel
   disabled: true
 - insert:
-    - id: git-log-tree
-      name: git-log-tree
+    - id: dsh-git-log-worktree
+      name: dsh-git-log-worktree

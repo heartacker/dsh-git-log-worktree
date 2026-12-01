@@ -48,7 +48,7 @@ function shippedScope() {
     if (existsSync(join(scope, 'dsh-experimental-client-ui-forge', 'package.json'))) return scope
   }
   throw new Error(
-    'git-log-tree: cannot locate the shipped @deepseek-ai packages '
+    'dsh-git-log-worktree: cannot locate the shipped @deepseek-ai packages '
     + '(neither DSH_INSTALL_DIR nor the Electron resources layout matched this installation)',
   )
 }
@@ -66,7 +66,7 @@ function entryUrlOf(scope, name, sub = '.') {
   const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
   const exported = manifest.exports?.[sub]
   const target = typeof exported === 'string' ? exported : exported?.default
-  if (typeof target !== 'string') throw new Error(`git-log-tree: ${name} exports no "${sub}" target`)
+  if (typeof target !== 'string') throw new Error(`dsh-git-log-worktree: ${name} exports no "${sub}" target`)
   return pathToFileURL(join(dir, target)).href
 }
 
@@ -90,7 +90,7 @@ async function importShipped(loader, scope, name) {
         return await internal.import(name, parent)
       } catch (withoutAttributes) {
         throw new Error(
-          `git-log-tree: the Loader could not import ${name}: ${withoutAttributes instanceof Error ? withoutAttributes.message : String(withoutAttributes)}`,
+          `dsh-git-log-worktree: the Loader could not import ${name}: ${withoutAttributes instanceof Error ? withoutAttributes.message : String(withoutAttributes)}`,
           { cause: withAttributes },
         )
       }
@@ -114,13 +114,13 @@ export async function apply(ctx, config) {
   const { CREATED_RECORD, createdWorktreeSchema } = worktreeModule
   const { pluginRecordOf } = sessionModule
   const zod = zodModule.z ?? zodModule.default ?? zodModule
-  if (typeof ForgePanelController !== 'function') throw new Error('git-log-tree: the shipped panel default export is not a class')
-  if (typeof Service?.init !== 'symbol') throw new Error('git-log-tree: the shipped cordis exposes no Service.init symbol')
+  if (typeof ForgePanelController !== 'function') throw new Error('dsh-git-log-worktree: the shipped panel default export is not a class')
+  if (typeof Service?.init !== 'symbol') throw new Error('dsh-git-log-worktree: the shipped cordis exposes no Service.init symbol')
   if (typeof CREATED_RECORD !== 'string' || typeof createdWorktreeSchema?.safeParse !== 'function') {
-    throw new Error('git-log-tree: the shipped worktree package exports no creation record constants')
+    throw new Error('dsh-git-log-worktree: the shipped worktree package exports no creation record constants')
   }
-  if (typeof pluginRecordOf !== 'function') throw new Error('git-log-tree: the shipped session package exports no pluginRecordOf')
-  if (typeof zod?.array !== 'function') throw new Error('git-log-tree: zod could not be resolved from the installed release')
+  if (typeof pluginRecordOf !== 'function') throw new Error('dsh-git-log-worktree: the shipped session package exports no pluginRecordOf')
+  if (typeof zod?.array !== 'function') throw new Error('dsh-git-log-worktree: zod could not be resolved from the installed release')
 
   const hooks = {
     recordOf: pluginRecordOf,

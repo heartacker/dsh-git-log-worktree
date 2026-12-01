@@ -31,14 +31,14 @@
 export function relaxedProjectionOf(definition, hooks, zod) {
   const shipped = definition.apply
   if (typeof shipped !== 'function') {
-    throw new Error('git-log-tree: the shipped projection has no apply function')
+    throw new Error('dsh-git-log-worktree: the shipped projection has no apply function')
   }
   if (zod === undefined || typeof zod.array !== 'function') {
-    throw new Error('git-log-tree: zod could not be resolved from the installed release')
+    throw new Error('dsh-git-log-worktree: zod could not be resolved from the installed release')
   }
   const shippedSchema = definition.stateSchema
   if (typeof shippedSchema?.extend !== 'function') {
-    throw new Error('git-log-tree: the shipped state schema cannot be extended')
+    throw new Error('dsh-git-log-worktree: the shipped state schema cannot be extended')
   }
   const stateSchema = shippedSchema.extend({ history: zod.array(zod.any()).default([]) })
   const shippedInit = definition.init

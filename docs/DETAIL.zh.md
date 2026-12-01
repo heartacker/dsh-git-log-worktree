@@ -1,4 +1,4 @@
-# git-log-tree — 变更请求面板增强
+# dsh-git-log-worktree — 变更请求面板增强
 
 本插件替换「变更请求与工作树」组合包的面板行（`forge-panel`），其余行仍从官方包加载。三项增强：
 

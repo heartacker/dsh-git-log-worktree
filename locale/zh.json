@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "git-log-tree · 变更面板增强",
+    "title": "dsh-git-log-worktree · 变更面板增强",
     "description": "变更请求面板增强：对话中途 create_worktree 创建的工作树也关联会话（分支角标、基准提交对比、恢复流程）；cd 进历史工作树自动重绑；文件树新增全部折叠/展开按钮。需保持官方「变更请求与工作树」组合包启用。",
     "detail": "docs/DETAIL.zh.md"
   }

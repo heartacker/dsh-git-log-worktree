@@ -1,4 +1,4 @@
-# git-log-tree
+# dsh-git-log-worktree
 
 [English](README.md) | 中文
 
@@ -17,7 +17,7 @@ DeepSeek Harness「变更请求与工作树」面板的增强插件，补齐三�
 ### 从本地目录安装
 
 ```powershell
-dsh plugin install file:C:/path/to/git-log-tree
+dsh plugin install file:C:/path/to/dsh-git-log-worktree
 ```
 
 安装后保持官方「变更请求与工作树」（Change requests & worktrees）组合包**启用**——本插件只禁用其中的 `forge-panel` 行并以自己的行替换它，`worktree`、`tool-worktree`、`forge`、`forge-github`、`forge-session` 仍从官方包加载。
@@ -26,10 +26,10 @@ dsh plugin install file:C:/path/to/git-log-tree
 
 ### 从插件市场安装（收录后）
 
-在「插件 → Discover」搜索 `git-log-tree`，或：
+在「插件 → Discover」搜索 `dsh-git-log-worktree`，或：
 
 ```powershell
-dsh plugin install git-log-tree
+dsh plugin install dsh-git-log-worktree
 ```
 
 ## 使用指南
@@ -57,7 +57,7 @@ dsh plugin install git-log-tree
 
 ## 配置
 
-无独立配置项。面板的 Config（git 超时、分支数上限等）沿用官方 `forge-panel` 的模式与默认值，可在插件页 `git-log-tree` 行上调整。
+无独立配置项。面板的 Config（git 超时、分支数上限等）沿用官方 `forge-panel` 的模式与默认值，可在插件页 `dsh-git-log-worktree` 行上调整。
 
 ## 已知限制
 
@@ -70,11 +70,11 @@ dsh plugin install git-log-tree
 ### 目录结构
 
 ```
-git-log-tree/
+dsh-git-log-worktree/
 ├── index.js           宿主半边：经运行中 Loader 动态导入官方包，替换面板行，注册时替换投影
 ├── relax.js           投影规则（纯函数）：中途绑定 + 目录跟随 + 历史记录
 ├── client.js          官方面板客户端构建的补丁副本（见下）
-├── cordis.patch.yml   行补丁：禁用 forge-panel，插入 git-log-tree 行
+├── cordis.patch.yml   行补丁：禁用 forge-panel，插入 dsh-git-log-worktree 行
 ├── locale/            插件页标题与描述（zh / en）
 ├── docs/DETAIL*.md    插件详情页文档（双语）
 └── icon.svg           插件图标
@@ -98,7 +98,7 @@ git-log-tree/
 # 1. 从新安装复制官方构建（ASAR 内路径，用 DSH 自带 node 读）：
 #    <DSH_INSTALL_DIR 的上一级>/dsh-experimental-client-ui-forge/lib/client.js
 # 2. 把开头的 window.__ModuleLoader__.load({id:`@deepseek-ai/dsh-experimental-client-ui-forge`
-#    改成 id:`git-log-tree`，去掉 sourceMappingURL 注释；
+#    改成 id:`dsh-git-log-worktree`，去掉 sourceMappingURL 注释；
 # 3. 重新打"全部折叠/全部展开"补丁（锚点见仓库历史：模块作用域加 forgeTreeDirectories，
 #    在 ChangedFiles 的 search 行与 rows 行之间插入按钮行）。
 ```
@@ -109,8 +109,8 @@ git-log-tree/
 
 1. 在 `package.json` 补上 `repository`、`author`；
 2. 更新 `version`，提交 git；
-3. `npm publish`——提交前确认 `registry.npmjs.org/git-log-tree` 的 `dist-tags.latest` 是你的版本且 tarball 能下载（新包名可能先出现 `0.0.0-stage` 占位）；
-4. 向 [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) 提交 PR：新增 `data/plugins/<owner>__git-log-tree.yml`（分类 `git`）。合并后目录的 npm 包与 CDN 索引自动更新。
+3. `npm publish`——提交前确认 `registry.npmjs.org/dsh-git-log-worktree` 的 `dist-tags.latest` 是你的版本且 tarball 能下载（新包名可能先出现 `0.0.0-stage` 占位）；
+4. 向 [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) 提交 PR：新增 `data/plugins/<owner>__dsh-git-log-worktree.yml`（分类 `git`）。合并后目录的 npm 包与 CDN 索引自动更新。
 
 > **许可注意**：`client.js` 包含 DeepSeek 官方面板构建的派生副本。DSH 及其面板包以 MIT 发布；发布前请核对当时安装的 `@deepseek-ai/dsh-experimental-client-ui-forge` 的 `license` 字段。
 
@@ -127,7 +127,7 @@ git-log-tree/
 ### 回滚
 
 ```powershell
-dsh plugin remove git-log-tree
+dsh plugin remove dsh-git-log-worktree
 ```
 
 官方 `forge-panel` 行自动恢复，所有会话按官方规则重新折叠。

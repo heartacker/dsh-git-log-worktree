@@ -1,4 +1,4 @@
-# git-log-tree
+# dsh-git-log-worktree
 
 English | [中文](README.zh.md)
 
@@ -22,7 +22,7 @@ session's checkout, local changes diff against the creation's **base commit**
 ### From a local checkout
 
 ```powershell
-dsh plugin install file:C:/path/to/git-log-tree
+dsh plugin install file:C:/path/to/dsh-git-log-worktree
 ```
 
 Keep the official **Change requests & worktrees** bundle enabled — this
@@ -35,10 +35,10 @@ loads with the boot graph.
 
 ### From a plugin market
 
-Once listed: search `git-log-tree` in **Plugins → Discover**, or:
+Once listed: search `dsh-git-log-worktree` in **Plugins → Discover**, or:
 
 ```powershell
-dsh plugin install git-log-tree
+dsh plugin install dsh-git-log-worktree
 ```
 
 ## Usage
@@ -77,7 +77,7 @@ refactor) — consider adding it to `~/.dsh/AGENTS.md` as a global rule.
 
 None of its own. The panel's Config (git timeouts, branch limits, …) follows
 the official `forge-panel` schema and defaults; adjust it on the
-`git-log-tree` row of the Plugins page.
+`dsh-git-log-worktree` row of the Plugins page.
 
 ## Known limitations
 
@@ -96,14 +96,14 @@ the official `forge-panel` schema and defaults; adjust it on the
 ### Layout
 
 ```
-git-log-tree/
+dsh-git-log-worktree/
 ├── index.js           host half: imports shipped packages through the
 │                      running Loader, replaces the panel row, substitutes
 │                      the projection at registration time
 ├── relax.js           the projection rules (pure): mid-conversation binding,
 │                      directory following, creation history
 ├── client.js          patched copy of the official panel client build
-├── cordis.patch.yml   row patch: disable forge-panel, insert git-log-tree
+├── cordis.patch.yml   row patch: disable forge-panel, insert dsh-git-log-worktree
 ├── locale/            plugin-page title and description (zh / en)
 ├── docs/DETAIL*.md    plugin detail pages
 └── icon.svg           plugin icon
@@ -139,7 +139,7 @@ operation of the shipped init, which makes a whole-init retry clean).
 
 Copy the official build
 `<install scope>/dsh-experimental-client-ui-forge/lib/client.js`, retag the
-opening `window.__ModuleLoader__.load({id: ...})` to `git-log-tree`, drop the
+opening `window.__ModuleLoader__.load({id: ...})` to `dsh-git-log-worktree`, drop the
 `sourceMappingURL` comment, and re-apply the collapse-buttons patch (see the
 anchors in the repository history or `ChangedFiles.tsx`: a module-scope
 `forgeTreeDirectories` helper plus a button row between the search box and
@@ -154,7 +154,7 @@ writing a broken file.
    `registry.npmjs.org` before submitting anywhere (fresh names can sit
    behind a `0.0.0-stage` placeholder).
 4. Submit to the [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin)
-   list: one PR adding `data/plugins/<owner>__git-log-tree.yml` (category
+   list: one PR adding `data/plugins/<owner>__dsh-git-log-worktree.yml` (category
    `git`). After merge, the catalog's npm package and CDN index update
    automatically.
 
@@ -181,7 +181,7 @@ accepted — without one the card falls back to your GitHub avatar.
 ### Rollback
 
 ```powershell
-dsh plugin remove git-log-tree
+dsh plugin remove dsh-git-log-worktree
 ```
 
 The official `forge-panel` row comes back and every session refolds under
