@@ -136,13 +136,14 @@ still gets the shipped card with **Restore** and **Continue in project**.
 
 ### 5. Branch bar above the composer
 
-A compact bar above the composer always shows the current branch. Inside
-the session's bound worktree it shows the branch, the worktree folder, and
-the base commit; anywhere else in a Git checkout it shows the checkout's
-branch, repository folder, and HEAD commit, with a `· worktree` marker in a
-linked worktree. Hover shows the full path. It hides while a creation or
-restoration runs (those states have their own cards) and outside any Git
-checkout.
+A compact bar above the composer is always visible. Inside the session's
+bound worktree it shows the branch, the worktree folder, and the base
+commit; anywhere else in a Git checkout it shows the checkout's branch,
+repository folder, and HEAD commit (a `· worktree` marker in a linked
+worktree, the locale's "Not on a branch" when detached); outside any Git
+repository it shows the locale's "This directory is not a Git repository"
+hint. Hover shows the full path; it hides while a creation or restoration
+runs (those states have their own cards).
 
 ## Configuration
 
