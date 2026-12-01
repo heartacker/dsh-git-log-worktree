@@ -35,12 +35,13 @@ branch deleted — the next message continues in the project directory instead
 of waiting on the restore card. A removal that left the registration and
 branch behind (an external or accidental deletion) keeps the shipped card.
 
-## 5. Worktree bar above the composer
+## 5. Branch bar above the composer
 
-While the session works inside its bound worktree, a compact bar above the
-composer shows the branch, folder, and base commit; hover shows the full
-path. It hides during creations and restorations and while working outside
-the worktrees.
+A compact bar above the composer always shows the current branch: the bound
+worktree's branch, folder, and base commit while inside it, else the
+checkout's branch, repository folder, and HEAD commit (a `· worktree` marker
+in a linked worktree). It hides during creations and restorations and
+outside any Git checkout; hover shows the full path.
 
 ## Requirements
 

@@ -12,7 +12,7 @@ session's first message; this bundle adds what it leaves out:
 | **Directory-following history** | Every creation is remembered; `cd` into any of the session's past worktrees and the panel rebinds to it, falling back to the newest while working elsewhere |
 | **File-tree collapse controls** | The changes-tab file tree (side pane and "All files" dropdown) gains collapse-all / expand-all buttons |
 | **Smart worktree release** | A worktree cleaned up with `git worktree remove` (with or without the branch) reads as finished work: the next message continues in the project directory instead of waiting on the restore card |
-| **Worktree bar** | A compact bar above the composer shows the bound branch, folder, and base commit while the session works in its worktree |
+| **Branch bar** | A compact bar above the composer always shows the current branch — the bound worktree's, or the checkout's while working outside worktrees |
 
 Once bound, the panel behaves exactly as the official flow does: the session
 row shows the branch chip, the changes tab treats the worktree as the
@@ -134,13 +134,15 @@ instead of waiting on the restore card. A directory that vanished while its
 git registration and branch remain — an external or accidental deletion —
 still gets the shipped card with **Restore** and **Continue in project**.
 
-### 5. Worktree bar above the composer
+### 5. Branch bar above the composer
 
-While the session works inside its bound worktree, a compact bar above the
-composer shows the branch, the worktree folder, and the base commit at a
-glance; hover shows the full path. It hides while a creation or restoration
-runs (those states have their own cards) and when the session works outside
-its worktrees.
+A compact bar above the composer always shows the current branch. Inside
+the session's bound worktree it shows the branch, the worktree folder, and
+the base commit; anywhere else in a Git checkout it shows the checkout's
+branch, repository folder, and HEAD commit, with a `· worktree` marker in a
+linked worktree. Hover shows the full path. It hides while a creation or
+restoration runs (those states have their own cards) and outside any Git
+checkout.
 
 ## Configuration
 
