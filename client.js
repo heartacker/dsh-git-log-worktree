@@ -22,25 +22,40 @@ const worktree=state.worktree;
 if(worktree!=null&&worktree.creation==null&&worktree.missing==null&&worktree.created!=null){
 const created=worktree.created;
 const path=String(created.path??"");
-return{branch:String(created.branch??""),folder:dgwFolderOf(path),detail:"@"+String(created.baseCommit??"").slice(0,8),linked:false,title:path,path}}
+return{kind:"worktree",detached:false,branch:String(created.branch??""),folder:dgwFolderOf(path),detail:"@"+String(created.baseCommit??"").slice(0,8),linked:false,title:path}}
 const checkout=state.checkout;
-if(checkout==null||checkout.state!=="ready")return null;
+if(checkout==null||checkout.state==="pending")return null;
+if(checkout.state==="none")return{kind:"none"};
+if(checkout.state==="failed")return{kind:"failed"};
 const facts=checkout.checkout;
-if(facts.branch==null&&facts.commit==null)return null;
+if(facts.branch==null&&facts.commit==null)return{kind:"none"};
 const root=String(facts.root??"");
-return{branch:facts.branch==null?"(detached)":facts.branch,folder:dgwFolderOf(root),detail:facts.commit==null?"":"@"+facts.commit,linked:facts.linked===true,title:root+" — "+(facts.branch==null?"detached HEAD":facts.branch),path:root}
+const detached=facts.branch==null;
+return{kind:"checkout",detached,branch:detached?null:String(facts.branch),folder:dgwFolderOf(root),detail:facts.commit==null?"":"@"+facts.commit,linked:facts.linked===true,title:root}
 }
+
+function dgwBarStyle(muted){
+return{display:"flex",alignItems:"center",gap:"6px",padding:"3px 10px",fontSize:"12px",lineHeight:"1.5",color:muted?"var(--color-text-tertiary, rgba(128,128,128,.75))":"var(--color-text-secondary, rgba(128,128,128,.95))",background:"var(--color-surface-raised, rgba(128,128,128,.07))",borderTop:"1px solid var(--color-border-subtle, rgba(128,128,128,.18))",overflow:"hidden",whiteSpace:"nowrap",opacity:muted?.85:1}}
 
 function ForgeWorktreeIndicator(props){
 const info=typeof props.usePanel==="function"?props.usePanel(dgwBarInfo):null;
 if(info==null)return null;
+const t=typeof props.t==="function"?props.t:null;
+if(info.kind==="none"||info.kind==="failed"){
+const fallback=info.kind==="none"?"not a Git repository":"Git information could not be read";
+const text=t===null?fallback:t(info.kind==="none"?"checkout.none":"checkout.failed");
+return(0,react_jsx_runtime.jsx)("div",{"data-dgw-worktree-bar":"","data-testid":"dgw-worktree-bar","data-dgw-kind":info.kind,title:info.kind,style:dgwBarStyle(true),children:[
+(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.IconBranchOutlineRegular,{size:12,key:"icon",style:{opacity:.6}}),
+(0,react_jsx_runtime.jsx)("span",{key:"hint",style:{opacity:.85}},text)
+]})}
+const branch=info.detached?(t===null?"detached":t("checkout.detached")):info.branch;
 return(0,react_jsx_runtime.jsx)("div",{
-"data-dgw-worktree-bar":"","data-testid":"dgw-worktree-bar","data-dgw-kind":info.linked?"linked":"plain",
+"data-dgw-worktree-bar":"","data-testid":"dgw-worktree-bar","data-dgw-kind":info.linked?"linked":info.kind,
 title:info.title,
-style:{display:"flex",alignItems:"center",gap:"6px",padding:"3px 10px",fontSize:"12px",lineHeight:"1.5",color:"var(--color-text-secondary, rgba(128,128,128,.95))",background:"var(--color-surface-raised, rgba(128,128,128,.07))",borderTop:"1px solid var(--color-border-subtle, rgba(128,128,128,.18))",overflow:"hidden",whiteSpace:"nowrap"},
+style:dgwBarStyle(false),
 children:[
 (0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.IconBranchOutlineRegular,{size:12,key:"icon"}),
-(0,react_jsx_runtime.jsx)("span",{key:"branch",style:{fontFamily:"var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace)"},children:info.branch}),
+(0,react_jsx_runtime.jsx)("span",{key:"branch",style:{fontFamily:"var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace)"}},branch),
 info.folder!==""&&info.folder!==info.branch?(0,react_jsx_runtime.jsx)("span",{key:"folder",style:{opacity:.75},children:"· "+info.folder}):null,
 info.linked?(0,react_jsx_runtime.jsx)("span",{key:"linked",style:{opacity:.75},children:"· worktree"}):null,
 info.detail!==""?(0,react_jsx_runtime.jsx)("span",{key:"detail",style:{opacity:.6},children:info.detail}):null
