@@ -1,0 +1,124 @@
+# git-log-tree
+
+DeepSeek Harness「变更请求与工作树」面板的增强插件，补齐三件官方面板不做的事：
+
+| 能力 | 说明 |
+|---|---|
+| **对话中途绑定** | agent 在对话中途用 `create_worktree` 创建的工作树，也关联进面板（官方只认首条消息前复选框流程创建的） |
+| **目录跟随** | 会话 `cd` 进自己创建过的任一历史工作树，面板自动切换绑定到那一个；离开时回到最新创建的 |
+| **文件树折叠控制** | 文件树（侧栏与"全部文件"下拉菜单）新增"全部折叠 / 全部展开"按钮 |
+
+绑定后面板的表现与官方一致：工作区行显示分支角标、变更标签页把该工作树作为会话的检出、本地变更以其**基准提交**为对比基准（无需代码托管远端）、目录被删后出现恢复卡片。
+
+## 安装
+
+### 从本地目录安装（当前方式）
+
+```powershell
+# 在 DSH 会话里让 agent 执行，或用 CLI：
+dsh plugin install file:C:/path/to/git-log-tree
+```
+
+安装后保持官方「变更请求与工作树」（Change requests & worktrees）组合包**启用**——本插件只禁用其中的 `forge-panel` 行并以自己的行替换它，`worktree`、`tool-worktree`、`forge`、`forge-github`、`forge-session` 仍从官方包加载。
+
+安装或移除后**刷新一次页面**（F5）让新的客户端模块随启动图加载。
+
+### 从插件市场安装（发布后）
+
+发布到市场索引后，在「插件市场」页面搜索 `git-log-tree` 安装，或：
+
+```powershell
+dsh plugin install git-log-tree
+```
+
+## 使用指南
+
+### 1. 对话中途创建工作树
+
+在任意 git 仓库的会话里，直接让 agent 创建工作树：
+
+> 帮我隔离这次改动：create_worktree，名字用 dsh/feat/xxx
+
+创建后面板（右侧栏「变更请求」标签）立刻关联：工作区行的分支角标、以基准提交为底的本地变更、恢复流程全部可用。命名建议遵循 `dsh/<类型>/<简短描述>`（feat / fix / chore / docs / refactor），可写进 `~/.dsh/AGENTS.md` 作为全局规则。
+
+### 2. 查看与切换历史工作树
+
+一个会话先后创建多个工作树后：
+
+- **看清单**：仓库里 `git worktree list`，或看 `.agents/worktrees/` 目录（工作树都收在仓库的 `.agents/worktrees/<名字>` 下）；
+- **切回某一个**：让 agent `working_directory cd <那个工作树的路径>`（或直接说"切到 xxx 工作树"）——面板自动重绑到它，显示它的分支和本地变更；
+- 会话不在任何自建工作树内时，面板绑定**最新**创建的那个。
+
+### 3. 文件树与折叠按钮
+
+- 变更标签页容器宽度 **≥ 760px** 时，左侧出现可拖宽（200–600px）的文件树；低于 760px 自动退回"全部文件"下拉框。工具栏的树形图标按钮可切换 左侧 → 右侧 → 隐藏。
+- 文件树搜索框下方有 **全部折叠 / 全部展开** 按钮（作用于目录树）；工具栏的 ⌃⌄ 双箭头按钮折叠/展开 **diff 文件段**（窄工具栏时收进"更多"菜单）。
+
+## 配置
+
+无独立配置项。面板的 Config（git 超时、分支数上限等）沿用官方 `forge-panel` 的模式与默认值，可在插件页 `git-log-tree` 行上调整。
+
+## 已知限制
+
+- 中途绑定没有基准**分支名**（服务记录只带基准提交），悬停提示显示提交号而非分支名。
+- 每会话一个绑定：按当前目录所在的工作树，否则最新创建的；其他历史工作树以普通 git 工作树存在。
+- `client.js` 是当前安装的官方面板构建的**补丁副本**（改了模块 id + 增补折叠按钮）。DSH 升级改变面板包结构时本插件会 loudly 失败——按下面「再生成 client.js」更新，或先移除本插件。
+
+## 开发者指南
+
+### 目录结构
+
+```
+git-log-tree/
+├── index.js           宿主半边：动态导入官方包，替换面板行，注册替换投影
+├── relax.js           投影规则（纯函数）：中途绑定 + 目录跟随 + 历史记录
+├── client.js          官方面板客户端构建的补丁副本（见下）
+├── cordis.patch.yml   行补丁：禁用 forge-panel，插入 git-log-tree 行
+├── locale/            插件页标题与描述（zh / en）
+├── docs/DETAIL.md     插件详情页文档
+└── icon.svg           插件图标
+```
+
+宿主半边**不能静态 import `@deepseek-ai/*`**（Node 会从本包目录解析而失败），因此通过运行中 Loader 的 `internal.import` 以安装目录为锚解析——这也保证拿到与运行时相同的模块实例（同一个 `Service.init` symbol）。
+
+### 投影替换的工作方式
+
+面板服务初始化时向 `sessionProjections` 注册 `forgeWorktree` 投影。本插件在注册瞬间把定义替换为放宽版（`relax.js`）：
+
+- `stateVersion` 比官方高 2（v6 已发布过一版无历史的规则，加 `history` 字段需再抬一次），安装后既有会话自动重折叠、移除后折回官方语义；
+- `stateSchema` 扩展了 `history` 字段（记录全部创建，官方 `.strict()` 模式下必须显式扩展）；
+- 折叠规则：首条消息前的复选框流程**原样**走官方规则；`step/start` 之后的 `plugin:worktree/created` 记录也绑定（取最新）；此后每次目录变更，绑定重选为"包含当前目录的那一个，否则最新"。
+
+### DSH 升级后再生成 client.js
+
+```powershell
+# 1. 从新安装复制官方构建（ASAR 内路径，用 DSH 自带 node 读）：
+#    <DSH_INSTALL_DIR 的上一级>/dsh-experimental-client-ui-forge/lib/client.js
+# 2. 把开头的 window.__ModuleLoader__.load({id:`@deepseek-ai/dsh-experimental-client-ui-forge`
+#    改成 id:`git-log-tree`，去掉 sourceMappingURL 注释；
+# 3. 重新打"全部折叠/全部展开"补丁（锚点见 .dsh-debug/patch-tree-buttons.js 的做法：
+#    在 ChangedFiles 的 search 行与 rows 行之间插入按钮行，模块作用域加 forgeTreeDirectories）。
+```
+
+锚点若因升级失配，补丁脚本会因"anchor not unique"报错而不会写坏文件。
+
+### 发布
+
+1. 在 `package.json` 补上 `repository`、`author` 等字段；
+2. 更新 `version`，提交 git；
+3. `npm publish`（或 `pnpm publish`）；
+4. 若要进 DSH 插件市场索引，按索引维护方的方式提交包名。
+
+> **许可注意**：`client.js` 包含 DeepSeek 官方面板构建的派生副本。DSH 及其面板包以 MIT 发布时可按原许可再分发；发布前请核对当时安装的 `@deepseek-ai/dsh-experimental-client-ui-forge` 的 `license` 字段。
+
+### 回滚
+
+```powershell
+dsh plugin remove git-log-tree
+```
+
+官方 `forge-panel` 行自动恢复，所有会话按官方规则重新折叠。
+
+---
+
+兼容性：DSH 0.2.2-rc.5（面板包 `@deepseek-ai/dsh-experimental-client-ui-forge` 同版本）。

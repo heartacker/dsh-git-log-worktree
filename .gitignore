@@ -1,0 +1,4 @@
+# Build artifacts and local backups
+client.js.bak
+*.log
+node_modules/

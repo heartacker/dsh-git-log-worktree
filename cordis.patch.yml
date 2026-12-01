@@ -1,0 +1,12 @@
+# git-log-tree: change-request panel upgrades for DeepSeek Harness.
+#
+# The forge bundle's own panel row is disabled while this bundle is active;
+# every other row of "Change requests & worktrees" (worktree, tool-worktree,
+# forge, forge-github, forge-session) keeps loading from the shipped
+# packages, so keep that bundle enabled. Removing this bundle restores the
+# shipped panel row and re-folds every Session under the shipped rules.
+- id: forge-panel
+  disabled: true
+- insert:
+    - id: git-log-tree
+      name: git-log-tree
