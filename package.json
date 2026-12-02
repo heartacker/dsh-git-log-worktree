@@ -2,9 +2,9 @@
   "name": "dsh-git-log-worktree",
   "version": "0.1.0",
   "type": "module",
-  "description": "Change-request panel upgrades for DeepSeek Harness: mid-conversation worktree binding, directory-following history, and file-tree collapse controls.",
+  "description": "Change-request panel upgrades for DeepSeek Harness: mid-conversation worktree binding, directory-following history, file-tree collapse controls, smart worktree release, and a session-header branch chip.",
   "license": "MIT",
-  "author": "YOUR_NAME",
+  "author": "heartacker",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/heartacker/dsh-git-log-worktree.git"

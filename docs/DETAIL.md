@@ -35,13 +35,14 @@ branch deleted — the next message continues in the project directory instead
 of waiting on the restore card. A removal that left the registration and
 branch behind (an external or accidental deletion) keeps the shipped card.
 
-## 5. Branch bar above the composer
+## 5. Branch chip in the session header
 
-A compact bar above the composer always shows the current branch: the bound
-worktree's branch, folder, and base commit while inside it, else the
-checkout's branch, repository folder, and HEAD commit (a `· worktree` marker
-in a linked worktree). It hides during creations and restorations and
-outside any Git checkout; hover shows the full path.
+A compact chip in the session header row (beside the schedule, subagent, and
+width entries) always shows the current branch: the bound worktree's branch
+and base commit while inside it, else the checkout's branch (a `· worktree`
+marker in a linked worktree, or "Not on a branch" when detached); outside
+any Git repository it shows a muted "not a Git repository" hint. It hides
+during creations and restorations; hover shows the full path.
 
 ## Requirements
 

@@ -27,7 +27,7 @@ if(checkout==null||checkout.state==="pending")return null;
 if(checkout.state==="none")return{kind:"none"};
 if(checkout.state==="failed")return{kind:"failed"};
 const facts=checkout.checkout;
-if(facts.branch==null&&facts.commit==null)return{kind:"none"};
+if(facts==null||(facts.branch==null&&facts.commit==null))return{kind:"none"};
 const root=String(facts.root??"");
 const detached=facts.branch==null;
 return{kind:"checkout",detached,branch:detached?null:String(facts.branch),folder:dgwFolderOf(root),detail:facts.commit==null?"":"@"+facts.commit,linked:facts.linked===true,title:root}
@@ -49,17 +49,17 @@ const t=typeof props.t==="function"?props.t:null;
 if(info.kind==="none"||info.kind==="failed"){
 const fallback=info.kind==="none"?"not a Git repository":"Git info unavailable";
 const text=t===null?fallback:t(info.kind==="none"?"checkout.none":"checkout.failed");
-return(0,react_jsx_runtime.jsx)("span",{"data-dgw-branch-chip":"","data-dgw-kind":info.kind,title:info.kind,style:dgwChipStyle(true),children:[
-(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.IconBranchOutlineRegular,{size:12,key:"icon",style:{opacity:.55}}),
-(0,react_jsx_runtime.jsx)("span",{key:"text",style:{opacity:.85},children:text})
+return(0,react_jsx_runtime.jsx)("span",{"data-dgw-branch-chip":"","data-testid":"dgw-branch-chip","data-dgw-kind":info.kind,title:info.kind,style:dgwChipStyle(true),children:[
+(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.IconBranchOutlineRegular,{size:12,style:{opacity:.55}},"icon"),
+(0,react_jsx_runtime.jsx)("span",{style:{opacity:.85},children:text},"text")
 ]})}
 const branch=info.detached?(t===null?"detached":t("checkout.detached")):info.branch;
 const children=[
-(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.IconBranchOutlineRegular,{size:13,key:"icon"}),
-(0,react_jsx_runtime.jsx)("span",{key:"branch",style:{fontFamily:"var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace)"},children:branch})
+(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.IconBranchOutlineRegular,{size:13},"icon"),
+(0,react_jsx_runtime.jsx)("span",{style:{fontFamily:"var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace)"},children:branch},"branch")
 ];
-if(info.linked)children.push((0,react_jsx_runtime.jsx)("span",{key:"linked",style:{opacity:.7},children:"· worktree"}));
-if(info.kind==="worktree"&&info.detail!=="")children.push((0,react_jsx_runtime.jsx)("span",{key:"detail",style:{opacity:.55},children:info.detail}));
+if(info.linked)children.push((0,react_jsx_runtime.jsx)("span",{style:{opacity:.7},children:"· worktree"},"linked"));
+if(info.kind==="worktree"&&info.detail!=="")children.push((0,react_jsx_runtime.jsx)("span",{style:{opacity:.55},children:info.detail},"detail"));
 return(0,react_jsx_runtime.jsx)("span",{
 "data-dgw-branch-chip":"","data-testid":"dgw-branch-chip","data-dgw-kind":info.linked?"linked":info.kind,
 title:info.title,

@@ -100,7 +100,12 @@ for (const [needle, label] of [
   if (!text.includes(needle)) throw new Error(`postcondition failed: ${label} missing`)
 }
 const outIndex = process.argv.indexOf('--out')
-const out = outIndex === -1 ? join(root, 'client.js') : process.argv[outIndex + 1]
+let out = join(root, 'client.js')
+if (outIndex !== -1) {
+  const value = process.argv[outIndex + 1]
+  if (!value || value.startsWith('-')) throw new Error('--out requires a file path')
+  out = value
+}
 writeFileSync(out, text, 'utf8')
 console.log(`regenerated ${out} (${text.length} bytes) from ${source}`)
 console.log('next: node scripts/test-bar.mjs, then a syntax check (node --check), then reinstall')

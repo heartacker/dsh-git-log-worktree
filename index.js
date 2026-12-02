@@ -62,7 +62,7 @@ function shippedScope() {
  * @returns the export target as a file URL.
  */
 function entryUrlOf(scope, name, sub = '.') {
-  const dir = join(scope, name)
+  const dir = join(dirname(scope), name)
   const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
   const exported = manifest.exports?.[sub]
   const target = typeof exported === 'string' ? exported : exported?.default
@@ -156,23 +156,42 @@ export async function apply(ctx, config) {
       // lands within seconds, and the projection registration is the FIRST
       // operation of the shipped init, so retrying the whole init with
       // backoff is clean; anything else gives up loudly.
+      let disposed = false
+      let timer
+      let wake
+      this.#ctx.on('dispose', () => {
+        disposed = true
+        if (timer !== undefined) clearTimeout(timer)
+        wake?.()
+      })
       for (let attempt = 0; ; attempt++) {
+        if (disposed) return
         const bound = registry.register
         const hadOwn = Object.prototype.hasOwnProperty.call(registry, 'register')
         registry.register = function (definition) {
           return bound.call(this, definition.key === PROJECTION_KEY ? relaxedProjectionOf(definition, hooks, zod) : definition)
         }
+        let initError
         try {
           await super[Service.init]()
           return
         } catch (error) {
-          const message = error instanceof Error ? error.message : String(error)
-          if (attempt >= 30 || !message.includes('already registered')) throw error
-          await new Promise(resolve => setTimeout(resolve, 2000))
+          initError = error
         } finally {
           if (hadOwn) registry.register = bound
           else delete registry.register
         }
+        if (disposed) return
+        const message = initError instanceof Error ? initError.message : String(initError)
+        if (attempt >= 30 || !message.includes('already registered')) throw initError
+        await new Promise(resolve => {
+          wake = resolve
+          timer = setTimeout(() => {
+            timer = undefined
+            wake = undefined
+            resolve()
+          }, 2000)
+        })
       }
     }
 
@@ -219,7 +238,7 @@ export async function apply(ctx, config) {
         const probe = AbortSignal.any([signal, AbortSignal.timeout(10_000)])
         const policy = home.sandboxPolicy.resolve({ session })
         const program = await home.subprocess.resolveExecutable(this.config.gitCommand ?? 'git', undefined, probe)
-        const command = [program, '--no-optional-locks', '-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false', 'worktree', 'list', '--porcelain']
+        const command = [program, '--no-optional-locks', '-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false', '-c', 'core.quotePath=false', 'worktree', 'list', '--porcelain']
         const argv = policy.mode === 'danger-full-access'
           ? command
           : (await home.sandbox.confine(command, { ...policy, mode: policy.mode }, probe)).argv

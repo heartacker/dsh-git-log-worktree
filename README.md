@@ -24,7 +24,7 @@ session's first message; this bundle adds what it leaves out:
 | **Directory-following history** | Every creation is remembered; `cd` into any of the session's past worktrees and the panel rebinds to it, falling back to the newest while working elsewhere |
 | **File-tree collapse controls** | The changes-tab file tree (side pane and "All files" dropdown) gains collapse-all / expand-all buttons |
 | **Smart worktree release** | A worktree cleaned up with `git worktree remove` (with or without the branch) reads as finished work: the next message continues in the project directory instead of waiting on the restore card |
-| **Branch bar** | A compact bar above the composer always shows the current branch — the bound worktree's, or the checkout's while working outside worktrees |
+| **Session-header branch chip** | A compact chip in the session header always shows the current branch — the bound worktree's, or the checkout's while working outside worktrees |
 
 Once bound, the panel behaves exactly as the official flow does: the session
 row shows the branch chip, the changes tab treats the worktree as the
@@ -50,7 +50,7 @@ flowchart LR
 ```text
 Install the dsh-git-log-worktree plugin for my DeepSeek Harness:
 change-request panel upgrades — mid-conversation worktree binding, directory-following
-history, file-tree collapse controls, smart worktree release, and the branch bar.
+history, file-tree collapse controls, smart worktree release, and the session-header branch chip.
 GitHub: https://github.com/heartacker/dsh-git-log-worktree
 Package: dsh-git-log-worktree
 Run: dsh plugin install dsh-git-log-worktree        (plugin market, once listed)

@@ -79,7 +79,7 @@ export function relaxedProjectionOf(definition, hooks, zod) {
         const target = inside.length > 0 ? inside[inside.length - 1] : history[history.length - 1]
         if (next.created === null || next.created.path !== target.path) next = { ...next, created: target }
       }
-      if (next !== state && next.history !== history) next = { ...next, history }
+      if (next.history !== history) next = { ...next, history }
       return next
     },
   }
@@ -88,8 +88,9 @@ export function relaxedProjectionOf(definition, hooks, zod) {
 /** Whether `path` is `root` or lies below it, case-insensitively across separators. */
 function withinPath(root, path) {
   if (typeof root !== 'string' || typeof path !== 'string') return false
-  const a = root.toLowerCase()
-  const b = path.toLowerCase()
+  const a = root.replaceAll('\\', '/').replace(/\/+$/, '').toLowerCase()
+  const b = path.replaceAll('\\', '/').replace(/\/+$/, '').toLowerCase()
+  if (a === '') return false
   if (a === b) return true
-  return b.startsWith(a.endsWith('\\') || a.endsWith('/') ? a : a + '\\') || b.startsWith(a.endsWith('/') || a.endsWith('\\') ? a : a + '/')
+  return b.startsWith(a + '/')
 }
