@@ -134,16 +134,16 @@ instead of waiting on the restore card. A directory that vanished while its
 git registration and branch remain — an external or accidental deletion —
 still gets the shipped card with **Restore** and **Continue in project**.
 
-### 5. Branch bar above the composer
+### 5. Branch chip in the session header
 
-A compact bar above the composer is always visible. Inside the session's
-bound worktree it shows the branch, the worktree folder, and the base
-commit; anywhere else in a Git checkout it shows the checkout's branch,
-repository folder, and HEAD commit (a `· worktree` marker in a linked
-worktree, the locale's "Not on a branch" when detached); outside any Git
-repository it shows the locale's "This directory is not a Git repository"
-hint. Hover shows the full path; it hides while a creation or restoration
-runs (those states have their own cards).
+A compact chip in the session header row (beside the schedule, subagent, and
+width entries) is always visible. Inside the session's bound worktree it
+shows the branch and the base commit; anywhere else in a Git checkout it
+shows the checkout's branch (a `· worktree` marker in a linked worktree, the
+locale's "Not on a branch" when detached); outside any Git repository it
+shows the locale's "This directory is not a Git repository" hint. Hover
+shows the full path; it hides while a creation or restoration runs (those
+states have their own cards).
 
 ## Configuration
 
