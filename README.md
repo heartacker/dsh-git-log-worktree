@@ -1,5 +1,9 @@
 # dsh-git-log-worktree
 
+[![DSH plugin](https://img.shields.io/badge/DSH-plugin-6f42c1)](https://github.com/heartacker/dsh-git-log-worktree)
+[![version](https://img.shields.io/badge/version-0.1.0-blue)](./package.json)
+[![license](https://img.shields.io/badge/license-MIT-green)](./package.json)
+
 English | [中文](README.zh.md)
 
 > [!TIP]
@@ -39,6 +43,19 @@ flowchart LR
 ```
 
 ## Install
+
+> [!TIP]
+> **One-shot install**: copy the block below and hand it to your DSH AI assistant 👇
+
+```text
+Install the dsh-git-log-worktree plugin for my DeepSeek Harness:
+change-request panel upgrades — mid-conversation worktree binding, directory-following
+history, file-tree collapse controls, smart worktree release, and the branch bar.
+GitHub: https://github.com/heartacker/dsh-git-log-worktree
+Package: dsh-git-log-worktree
+Run: dsh plugin install dsh-git-log-worktree        (plugin market, once listed)
+  or: dsh plugin install file:<path-to-checkout>    (from a local clone)
+```
 
 ### From a local checkout
 

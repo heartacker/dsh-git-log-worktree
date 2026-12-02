@@ -1,5 +1,9 @@
 # dsh-git-log-worktree
 
+[![DSH 插件](https://img.shields.io/badge/DSH-插件-6f42c1)](https://github.com/heartacker/dsh-git-log-worktree)
+[![版本](https://img.shields.io/badge/版本-0.1.0-blue)](./package.json)
+[![许可](https://img.shields.io/badge/许可-MIT-green)](./package.json)
+
 [English](README.md) | 中文
 
 > [!TIP]
@@ -34,6 +38,18 @@ flowchart LR
 ```
 
 ## 安装
+
+> [!TIP]
+> **懒人一键装**：把下面代码块整段复制、粘贴给你的 DSH AI 助手，它会帮你装好 👇
+
+```text
+为我的 DeepSeek Harness 安装插件 dsh-git-log-worktree ——
+「变更请求与工作树」面板增强：对话中途绑定工作树、目录跟随历史、文件树折叠按钮、智能解除、分支状态条。
+GitHub 仓库：https://github.com/heartacker/dsh-git-log-worktree
+包名：dsh-git-log-worktree
+请执行：dsh plugin install dsh-git-log-worktree        （插件市场收录后）
+  或：dsh plugin install file:<仓库本地路径>           （从本地 clone 安装）
+```
 
 ### 从本地目录安装
 

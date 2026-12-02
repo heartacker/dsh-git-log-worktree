@@ -7,7 +7,7 @@
   "author": "YOUR_NAME",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/YOUR_GITHUB_USERNAME/dsh-git-log-worktree.git"
+    "url": "git+https://github.com/heartacker/dsh-git-log-worktree.git"
   },
   "engines": {
     "dsh": ">=0.2.2-rc.5 <0.3.0-0"
