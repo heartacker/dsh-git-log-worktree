@@ -15,7 +15,9 @@ window.__ModuleLoader__.load({id:`dsh-git-log-worktree`,factory:require=>{var mo
 const slash=Math.max(path.lastIndexOf("/"),path.lastIndexOf("\\"));
 return slash===-1?path:path.slice(slash+1)}
 
-function dgwBarInfo(snapshot){
+const dgwInfoCache=new WeakMap();
+
+function dgwCompute(snapshot){
 const state=snapshot==null?void 0:snapshot.state;
 if(state==null)return null;
 const worktree=state.worktree;
@@ -34,6 +36,12 @@ const detached=facts.branch==null;
 return{kind:"checkout",detached,branch:detached?null:String(facts.branch),folder:dgwFolderOf(root),detail:facts.commit==null?"":"@"+facts.commit,linked:facts.linked===true,title:root}
 }
 
+function dgwBarInfo(snapshot){
+if(snapshot===null||snapshot===undefined)return null;
+let info=dgwInfoCache.get(snapshot);
+if(info===undefined){info=dgwCompute(snapshot);dgwInfoCache.set(snapshot,info)}
+return info}
+
 function dgwBarStyle(muted){
 return{display:"flex",alignItems:"center",gap:"6px",padding:"3px 10px",fontSize:"12px",lineHeight:"1.5",color:muted?"var(--color-text-tertiary, rgba(128,128,128,.75))":"var(--color-text-secondary, rgba(128,128,128,.95))",background:"var(--color-surface-raised, rgba(128,128,128,.07))",borderTop:"1px solid var(--color-border-subtle, rgba(128,128,128,.18))",overflow:"hidden",whiteSpace:"nowrap",opacity:muted?.85:1}}
 
@@ -46,7 +54,7 @@ const fallback=info.kind==="none"?"not a Git repository":"Git information could 
 const text=t===null?fallback:t(info.kind==="none"?"checkout.none":"checkout.failed");
 return(0,react_jsx_runtime.jsx)("div",{"data-dgw-worktree-bar":"","data-testid":"dgw-worktree-bar","data-dgw-kind":info.kind,title:info.kind,style:dgwBarStyle(true),children:[
 (0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.IconBranchOutlineRegular,{size:12,key:"icon",style:{opacity:.6}}),
-(0,react_jsx_runtime.jsx)("span",{key:"hint",style:{opacity:.85}},text)
+(0,react_jsx_runtime.jsx)("span",{key:"hint",style:{opacity:.85},children:text})
 ]})}
 const branch=info.detached?(t===null?"detached":t("checkout.detached")):info.branch;
 return(0,react_jsx_runtime.jsx)("div",{
@@ -55,7 +63,7 @@ title:info.title,
 style:dgwBarStyle(false),
 children:[
 (0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.IconBranchOutlineRegular,{size:12,key:"icon"}),
-(0,react_jsx_runtime.jsx)("span",{key:"branch",style:{fontFamily:"var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace)"}},branch),
+(0,react_jsx_runtime.jsx)("span",{key:"branch",style:{fontFamily:"var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace)"},children:branch}),
 info.folder!==""&&info.folder!==info.branch?(0,react_jsx_runtime.jsx)("span",{key:"folder",style:{opacity:.75},children:"· "+info.folder}):null,
 info.linked?(0,react_jsx_runtime.jsx)("span",{key:"linked",style:{opacity:.75},children:"· worktree"}):null,
 info.detail!==""?(0,react_jsx_runtime.jsx)("span",{key:"detail",style:{opacity:.6},children:info.detail}):null
