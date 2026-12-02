@@ -46,8 +46,8 @@
     "CHANGELOG.md"
   ],
   "scripts": {
-    "check": "node --check index.js && node --check relax.js && node --check scripts/bar-component.mjs && node --check scripts/regenerate-client.mjs",
-    "test": "npm run check && node scripts/test-bar.mjs"
+    "check": "node --check index.js && node --check relax.js && node --check scripts/bar-component.mjs && node --check scripts/regenerate-client.mjs && node --check scripts/test-relax.mjs",
+    "test": "npm run check && node scripts/test-bar.mjs && node scripts/test-relax.mjs"
   },
   "dsh": {
     "bundle": {
