@@ -2,6 +2,14 @@
 
 [English](README.md) | 中文
 
+> [!TIP]
+> 开源靠爱发电，也可以靠投喂 —— 一点 token、一杯咖啡，都会变成下一行代码。
+
+| ⚡ 买点 token · 让 AI 写得更 6 | ☕ 请喝杯咖啡 · 给作者提提神 |
+| :---: | :---: |
+| ![微信收款码 · 给 AI 买 token](docs/sponsor-wechat.png) | ![支付宝收款码 · 请作者喝咖啡](docs/sponsor-alipay.png) |
+| 微信扫一扫 | 支付宝扫一扫 |
+
 DeepSeek Harness「变更请求与工作树」面板的增强插件，补齐三件官方面板不做的事：
 
 | 能力 | 说明 |
@@ -154,16 +162,19 @@ dsh-git-log-worktree/
 
 ### DSH 升级后再生成 client.js
 
-```powershell
-# 1. 从新安装复制官方构建（ASAR 内路径，用 DSH 自带 node 读）：
-#    <DSH_INSTALL_DIR 的上一级>/dsh-experimental-client-ui-forge/lib/client.js
-# 2. 把开头的 window.__ModuleLoader__.load({id:`@deepseek-ai/dsh-experimental-client-ui-forge`
-#    改成 id:`dsh-git-log-worktree`，去掉 sourceMappingURL 注释；
-# 3. 重新打"全部折叠/全部展开"补丁（锚点见仓库历史：模块作用域加 forgeTreeDirectories，
-#    在 ChangedFiles 的 search 行与 rows 行之间插入按钮行）。
+一条命令从安装的官方构建完整重产派生包——模块 id 重打、sourceMap 剥离、树折叠按钮、会话头分支徽章全部在内：
+
+```sh
+node scripts/regenerate-client.mjs     # 覆写 client.js
+node scripts/test-bar.mjs              # 选择器/渲染回归测试
+node --check client.js                 # 语法检查
+dsh plugin remove dsh-git-log-worktree
+dsh plugin install file:<本目录>
 ```
 
-锚点若因升级失配，补丁脚本会因"anchor not unique"报错而不会写坏文件。
+`--out <路径>` 可干运行到别处。每个锚点必须恰好命中一次；上游改形会让脚本大声中止，而不是写出坏包。徽章组件的可读源码在 `scripts/bar-component.mjs`，`scripts/test-bar.mjs` 钉死它的 `useSyncExternalStore` 引用稳定性契约（新对象的 选择器曾把 React 打进无限重渲染、拖崩输入区——这类 bug 现在会被测试拦下）。
+
+从打包的 Desktop 布局里读官方构建需要 ASAR 感知的 node：把 `DSH_INSTALL_DIR` 指到安装的 `.../@deepseek-ai/dsh` 包目录，用自带 Electron node 以 `ELECTRON_RUN_AS_NODE` 模式运行脚本。
 
 ### 发布
 

@@ -2,6 +2,14 @@
 
 English | [中文](README.zh.md)
 
+> [!TIP]
+> Open source runs on love — and on caffeine and compute. Every token and every coffee turns into the next commit.
+
+| ⚡ Buy tokens · keep the AI coding | ☕ Buy coffee · keep the author awake |
+| :---: | :---: |
+| ![WeChat Pay QR — sponsor tokens](docs/sponsor-wechat.png) | ![Alipay QR — buy the author a coffee](docs/sponsor-alipay.png) |
+| WeChat Pay | Alipay |
+
 Change-request panel upgrades for DeepSeek Harness. The shipped panel tracks
 only worktrees requested through the "New worktree" checkbox before a
 session's first message; this bundle adds what it leaves out:
@@ -209,14 +217,30 @@ operation of the shipped init, which makes a whole-init retry clean).
 
 ### Regenerating client.js after a DSH upgrade
 
-Copy the official build
-`<install scope>/dsh-experimental-client-ui-forge/lib/client.js`, retag the
-opening `window.__ModuleLoader__.load({id: ...})` to `dsh-git-log-worktree`, drop the
-`sourceMappingURL` comment, and re-apply the collapse-buttons patch (see the
-anchors in the repository history or `ChangedFiles.tsx`: a module-scope
-`forgeTreeDirectories` helper plus a button row between the search box and
-the rows list). The patch script fails loudly on anchor mismatch rather than
-writing a broken file.
+One command reproduces the whole derived bundle from the installed official
+build — module-id retag, source-map strip, tree-collapse buttons, and the
+session-header branch chip:
+
+```sh
+node scripts/regenerate-client.mjs     # overwrites client.js
+node scripts/test-bar.mjs              # selector/render regression tests
+node --check client.js                 # or your preferred syntax check
+dsh plugin remove dsh-git-log-worktree
+dsh plugin install file:<this directory>
+```
+
+`--out <path>` writes elsewhere for a dry run. Every anchor must match
+exactly once; an upstream reshape aborts the script loudly instead of
+writing a broken bundle. The chip component lives as readable source in
+`scripts/bar-component.mjs`, and `scripts/test-bar.mjs` pins its
+`useSyncExternalStore` reference-stability contract (a fresh-object selector
+once looped React and crashed the composer — that class of bug now fails
+the tests).
+
+Reading the official build out of the packaged Desktop layout needs the
+ASAR-aware node: set `DSH_INSTALL_DIR` to the installed
+`.../@deepseek-ai/dsh` package directory and run the script with the bundled
+Electron node in `ELECTRON_RUN_AS_NODE` mode.
 
 ### Publishing
 
