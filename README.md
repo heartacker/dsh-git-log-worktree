@@ -1,8 +1,9 @@
 # dsh-git-log-worktree
 
-[![DSH plugin](https://img.shields.io/badge/DSH-plugin-6f42c1)](https://github.com/heartacker/dsh-git-log-worktree)
-[![version](https://img.shields.io/badge/version-0.1.0-blue)](./package.json)
-[![license](https://img.shields.io/badge/license-MIT-green)](./package.json)
+[![npm version](https://img.shields.io/npm/v/dsh-git-log-worktree.svg)](https://www.npmjs.com/package/dsh-git-log-worktree)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
+[![CI](https://github.com/heartacker/dsh-git-log-worktree/actions/workflows/ci.yml/badge.svg)](https://github.com/heartacker/dsh-git-log-worktree/actions/workflows/ci.yml)
+[![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-plugin-6f42c1.svg)](https://github.com/heartacker/dsh-git-log-worktree)
 
 English | [中文](README.zh.md)
 
@@ -42,7 +43,15 @@ flowchart LR
     style proj fill:#e8f2ff,stroke:#5b9bd5,stroke-width:2px
 ```
 
-## Install
+## Installation
+
+### CLI one-liner
+
+```bash
+dsh plugin --profile web add dsh-git-log-worktree
+```
+
+### Copy-to-AI install
 
 > [!TIP]
 > **One-shot install**: copy the block below and hand it to your DSH AI assistant 👇
@@ -53,7 +62,7 @@ change-request panel upgrades — mid-conversation worktree binding, directory-f
 history, file-tree collapse controls, smart worktree release, and the session-header branch chip.
 GitHub: https://github.com/heartacker/dsh-git-log-worktree
 Package: dsh-git-log-worktree
-Run: dsh plugin install dsh-git-log-worktree        (plugin market, once listed)
+Run: dsh plugin --profile web add dsh-git-log-worktree
   or: dsh plugin install file:<path-to-checkout>    (from a local clone)
 ```
 
@@ -70,14 +79,6 @@ keep loading from the shipped packages.
 
 Refresh the page (F5) after installing or removing, so the new client module
 loads with the boot graph.
-
-### From a plugin market
-
-Once listed: search `dsh-git-log-worktree` in **Plugins → Discover**, or:
-
-```powershell
-dsh plugin install dsh-git-log-worktree
-```
 
 ## Usage
 
@@ -232,6 +233,14 @@ projection registration can still be releasing while the new row activates,
 so init retries with backoff (the projection registration is the first
 operation of the shipped init, which makes a whole-init retry clean).
 
+### Testing
+
+Run the full test suite (syntax checks across host and script files, `scripts/test-bar.mjs`, and `scripts/test-relax.mjs`):
+
+```sh
+npm test
+```
+
 ### Regenerating client.js after a DSH upgrade
 
 One command reproduces the whole derived bundle from the installed official
@@ -240,7 +249,7 @@ session-header branch chip:
 
 ```sh
 node scripts/regenerate-client.mjs     # overwrites client.js
-node scripts/test-bar.mjs              # selector/render regression tests
+npm test                               # syntax checks + test-bar.mjs + test-relax.mjs
 node --check client.js                 # or your preferred syntax check
 dsh plugin remove dsh-git-log-worktree
 dsh plugin install file:<this directory>

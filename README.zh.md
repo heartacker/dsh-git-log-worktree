@@ -1,8 +1,9 @@
 # dsh-git-log-worktree
 
-[![DSH 插件](https://img.shields.io/badge/DSH-插件-6f42c1)](https://github.com/heartacker/dsh-git-log-worktree)
-[![版本](https://img.shields.io/badge/版本-0.1.0-blue)](./package.json)
-[![许可](https://img.shields.io/badge/许可-MIT-green)](./package.json)
+[![npm version](https://img.shields.io/npm/v/dsh-git-log-worktree.svg)](https://www.npmjs.com/package/dsh-git-log-worktree)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
+[![CI](https://github.com/heartacker/dsh-git-log-worktree/actions/workflows/ci.yml/badge.svg)](https://github.com/heartacker/dsh-git-log-worktree/actions/workflows/ci.yml)
+[![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-plugin-6f42c1.svg)](https://github.com/heartacker/dsh-git-log-worktree)
 
 [English](README.md) | 中文
 
@@ -39,6 +40,14 @@ flowchart LR
 
 ## 安装
 
+### 命令行一键安装
+
+```bash
+dsh plugin --profile web add dsh-git-log-worktree
+```
+
+### 复制给 AI 助手安装
+
 > [!TIP]
 > **懒人一键装**：把下面代码块整段复制、粘贴给你的 DSH AI 助手，它会帮你装好 👇
 
@@ -47,7 +56,7 @@ flowchart LR
 「变更请求与工作树」面板增强：对话中途绑定工作树、目录跟随历史、文件树折叠按钮、智能解除、会话头部分支徽章。
 GitHub 仓库：https://github.com/heartacker/dsh-git-log-worktree
 包名：dsh-git-log-worktree
-请执行：dsh plugin install dsh-git-log-worktree        （插件市场收录后）
+请执行：dsh plugin --profile web add dsh-git-log-worktree
   或：dsh plugin install file:<仓库本地路径>           （从本地 clone 安装）
 ```
 
@@ -60,14 +69,6 @@ dsh plugin install file:C:/path/to/dsh-git-log-worktree
 安装后保持官方「变更请求与工作树」（Change requests & worktrees）组合包**启用**——本插件只禁用其中的 `forge-panel` 行并以自己的行替换它，`worktree`、`tool-worktree`、`forge`、`forge-github`、`forge-session` 仍从官方包加载。
 
 安装或移除后**刷新一次页面**（F5）让新的客户端模块随启动图加载。
-
-### 从插件市场安装（收录后）
-
-在「插件 → Discover」搜索 `dsh-git-log-worktree`，或：
-
-```powershell
-dsh plugin install dsh-git-log-worktree
-```
 
 ## 使用指南
 
@@ -176,13 +177,21 @@ dsh-git-log-worktree/
 
 行激活还容忍装载器的换行竞态：官方行的投影注册可能尚未释放，新行就已激活，因此 init 带退避重试（投影注册是官方 init 的第一个操作，整段重试是干净的）。
 
+### 测试
+
+运行完整测试套件（宿主与脚本语法检查、`scripts/test-bar.mjs` 及 `scripts/test-relax.mjs`）：
+
+```sh
+npm test
+```
+
 ### DSH 升级后再生成 client.js
 
 一条命令从安装的官方构建完整重产派生包——模块 id 重打、sourceMap 剥离、树折叠按钮、会话头分支徽章全部在内：
 
 ```sh
 node scripts/regenerate-client.mjs     # 覆写 client.js
-node scripts/test-bar.mjs              # 选择器/渲染回归测试
+npm test                               # 语法检查 + test-bar.mjs + test-relax.mjs
 node --check client.js                 # 语法检查
 dsh plugin remove dsh-git-log-worktree
 dsh plugin install file:<本目录>
