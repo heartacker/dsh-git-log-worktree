@@ -4,11 +4,13 @@
   "type": "module",
   "description": "Change-request panel upgrades for DeepSeek Harness: mid-conversation worktree binding, directory-following history, file-tree collapse controls, smart worktree release, and a session-header branch chip.",
   "license": "MIT",
-  "author": "heartacker",
+  "author": "heartacker <heartacker@outlook.com>",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/heartacker/dsh-git-log-worktree.git"
   },
+  "homepage": "https://github.com/heartacker/dsh-git-log-worktree#readme",
+  "bugs": "https://github.com/heartacker/dsh-git-log-worktree/issues",
   "engines": {
     "dsh": ">=0.2.2-rc.5 <0.3.0-0"
   },
@@ -17,6 +19,8 @@
   },
   "keywords": [
     "dsh",
+    "dsh-plugin",
+    "dsh-bundle",
     "deepseek-harness",
     "worktree",
     "git",
@@ -37,8 +41,14 @@
     "docs",
     "icon.svg",
     "README.md",
-    "README.zh.md"
+    "README.zh.md",
+    "LICENSE",
+    "CHANGELOG.md"
   ],
+  "scripts": {
+    "check": "node --check index.js && node --check relax.js && node --check scripts/bar-component.mjs && node --check scripts/regenerate-client.mjs",
+    "test": "npm run check && node scripts/test-bar.mjs"
+  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
