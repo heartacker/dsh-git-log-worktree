@@ -1,9 +1,10 @@
 # dsh-git-log-worktree
 
-[![npm version](https://img.shields.io/npm/v/dsh-git-log-worktree.svg)](https://www.npmjs.com/package/dsh-git-log-worktree)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
+[![npm version](https://img.shields.io/npm/v/dsh-git-log-worktree?logo=npm)](https://www.npmjs.com/package/dsh-git-log-worktree)
+[![GitHub stars](https://img.shields.io/github/stars/heartacker/dsh-git-log-worktree?logo=github)](https://github.com/heartacker/dsh-git-log-worktree/stargazers)
+[![license](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 [![CI](https://github.com/heartacker/dsh-git-log-worktree/actions/workflows/ci.yml/badge.svg)](https://github.com/heartacker/dsh-git-log-worktree/actions/workflows/ci.yml)
-[![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-plugin-6f42c1.svg)](https://github.com/heartacker/dsh-git-log-worktree)
+[![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-Plugin-6f42c1)](https://github.com/heartacker/dsh-git-log-worktree)
 
 English | [中文](README.zh.md)
 
