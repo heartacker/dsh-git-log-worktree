@@ -28,7 +28,7 @@
  *   and refolds back to shipped semantics once this plugin is gone).
  */
 
-export function relaxedProjectionOf(definition, hooks, zod) {
+export function relaxedProjectionOf(definition, hooks, zod, options = {}) {
   const shipped = definition.apply
   if (typeof shipped !== 'function') {
     throw new Error('dsh-git-log-worktree: the shipped projection has no apply function')
@@ -40,6 +40,9 @@ export function relaxedProjectionOf(definition, hooks, zod) {
   if (typeof shippedSchema?.extend !== 'function') {
     throw new Error('dsh-git-log-worktree: the shipped state schema cannot be extended')
   }
+  const caseInsensitive = typeof options.caseInsensitive === 'boolean'
+    ? options.caseInsensitive
+    : defaultCaseInsensitive()
   const stateSchema = shippedSchema.extend({ history: zod.array(zod.any()).default([]) })
   const shippedInit = definition.init
   return {
@@ -60,7 +63,10 @@ export function relaxedProjectionOf(definition, hooks, zod) {
         const parsed = hooks.parseCreated(record.data)
         if (parsed.ok) {
           const entry = { ...parsed.value, from: official ? state.request.from : null }
-          if (!history.some(worktree => worktree.path === entry.path)) history = [...history, entry]
+          const entryKey = normalizePath(entry.path, caseInsensitive)
+          if (!history.some(worktree => normalizePath(worktree.path, caseInsensitive) === entryKey)) {
+            history = [...history, entry]
+          }
           // Mid-conversation: bind the newest creation. `create_worktree`
           // enters the checkout it creates, and the shipped `wire.view`
           // reports the worktree only while the Session's directory lies
@@ -70,14 +76,16 @@ export function relaxedProjectionOf(definition, hooks, zod) {
         // A malformed record keeps the shipped result.
       }
       // Follow the directory once the Session has stepped past the official
-      // request window: bind the created worktree that contains the current
-      // directory, and the newest one while the Session works elsewhere. The
-      // official flow is unaffected: its own creation stays the target while
-      // the Session remains inside it, because `entry.from` was recorded.
+      // request window: bind the most specific created worktree that contains
+      // the current directory, and the newest one while the Session works
+      // elsewhere. The official flow is unaffected: its own creation stays
+      // the target while the Session remains inside it, because `entry.from`
+      // was recorded.
       if (next.stepped === true && history.length > 0) {
-        const inside = next.cwd === null ? [] : history.filter(worktree => withinPath(worktree.path, next.cwd))
-        const target = inside.length > 0 ? inside[inside.length - 1] : history[history.length - 1]
-        if (next.created === null || next.created.path !== target.path) next = { ...next, created: target }
+        const target = pickTargetWorktree(history, next.cwd, caseInsensitive)
+        if (next.created === null || normalizePath(next.created.path, caseInsensitive) !== normalizePath(target.path, caseInsensitive)) {
+          next = { ...next, created: target }
+        }
       }
       if (next.history !== history) next = { ...next, history }
       return next
@@ -85,12 +93,38 @@ export function relaxedProjectionOf(definition, hooks, zod) {
   }
 }
 
-/** Whether `path` is `root` or lies below it, case-insensitively across separators. */
-function withinPath(root, path) {
-  if (typeof root !== 'string' || typeof path !== 'string') return false
-  const a = root.replaceAll('\\', '/').replace(/\/+$/, '').toLowerCase()
-  const b = path.replaceAll('\\', '/').replace(/\/+$/, '').toLowerCase()
-  if (a === '') return false
+function defaultCaseInsensitive() {
+  return typeof process !== 'undefined' && (process.platform === 'win32' || process.platform === 'darwin')
+}
+
+export function normalizePath(value, caseInsensitive = defaultCaseInsensitive()) {
+  if (typeof value !== 'string') return ''
+  let normalized = value.replaceAll('\\', '/')
+  if (normalized.length > 1) normalized = normalized.replace(/\/+$/, '')
+  return caseInsensitive ? normalized.toLowerCase() : normalized
+}
+
+function pickTargetWorktree(history, cwd, caseInsensitive) {
+  if (cwd === null || cwd === undefined) return history[history.length - 1]
+  let best = null
+  let bestLen = -1
+  for (const worktree of history) {
+    if (!withinPath(worktree.path, cwd, caseInsensitive)) continue
+    const len = normalizePath(worktree.path, caseInsensitive).length
+    if (len >= bestLen) {
+      best = worktree
+      bestLen = len
+    }
+  }
+  return best ?? history[history.length - 1]
+}
+
+/** Whether `path` is `root` or lies below it, across separators. */
+function withinPath(root, path, caseInsensitive = defaultCaseInsensitive()) {
+  const a = normalizePath(root, caseInsensitive)
+  const b = normalizePath(path, caseInsensitive)
+  if (a === '' || b === '') return false
   if (a === b) return true
+  if (a === '/') return b.startsWith('/')
   return b.startsWith(a + '/')
 }

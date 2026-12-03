@@ -174,6 +174,49 @@ test('worktree release and switching between worktrees', () => {
   assert.equal(state.created.branch, 'two')
 })
 
+test('deduplicates history across mixed separators and case on case-insensitive platforms', () => {
+  const proj = relaxedProjectionOf(makeDefinition(shippedFold), hooks, fakeZod, { caseInsensitive: true })
+  let state = proj.init({ cwd: 'C:/Repo' })
+  state = proj.apply(state, { type: 'step' })
+
+  state = proj.apply(state, { record: { type: 'plugin:worktree/created', data: { path: 'C:\\Repo\\.wt\\feat\\', branch: 'feat' } } })
+  state = proj.apply(state, { record: { type: 'plugin:worktree/created', data: { path: 'c:/repo/.wt/FEAT', branch: 'feat' } } })
+  assert.equal(state.history.length, 1)
+})
+
+test('picks the most specific (longest-prefix) nested worktree regardless of creation order', () => {
+  const proj = relaxedProjectionOf(makeDefinition(shippedFold), hooks, fakeZod, { caseInsensitive: true })
+  let state = proj.init({ cwd: '/repo' })
+  state = proj.apply(state, { type: 'step' })
+
+  // Nested worktree created BEFORE outer worktree.
+  const nested = { path: '/repo/.wt/outer/nested', branch: 'nested' }
+  const outer = { path: '/repo/.wt/outer', branch: 'outer' }
+  state = proj.apply(state, { record: { type: 'plugin:worktree/created', data: nested } })
+  state = proj.apply(state, { record: { type: 'plugin:worktree/created', data: outer } })
+
+  state = proj.apply(state, { type: 'cwd', cwd: '/repo/.wt/outer/nested/src' })
+  assert.equal(state.created.branch, 'nested')
+
+  state = proj.apply(state, { type: 'cwd', cwd: '/repo/.wt/outer/other' })
+  assert.equal(state.created.branch, 'outer')
+})
+
+test('respects case-sensitive matching when caseInsensitive is false', () => {
+  const proj = relaxedProjectionOf(makeDefinition(shippedFold), hooks, fakeZod, { caseInsensitive: false })
+  let state = proj.init({ cwd: '/Repo' })
+  state = proj.apply(state, { type: 'step' })
+
+  state = proj.apply(state, { record: { type: 'plugin:worktree/created', data: { path: '/Repo/.wt/Alpha', branch: 'alpha' } } })
+  state = proj.apply(state, { record: { type: 'plugin:worktree/created', data: { path: '/Repo/.wt/alpha', branch: 'alpha-lower' } } })
+  assert.equal(state.history.length, 2)
+
+  state = proj.apply(state, { type: 'cwd', cwd: '/Repo/.wt/Alpha/src' })
+  assert.equal(state.created.branch, 'alpha')
+  state = proj.apply(state, { type: 'cwd', cwd: '/Repo/.wt/alpha/src' })
+  assert.equal(state.created.branch, 'alpha-lower')
+})
+
 if (failed !== 0) {
   console.log(`FAILURES: ${failed} (${passed} passed)`)
   process.exitCode = 1

@@ -35,7 +35,10 @@
   "files": [
     "index.js",
     "relax.js",
+    "multi-repo.js",
+    "client-patch.js",
     "client.js",
+    "scripts/bar-component.mjs",
     "cordis.patch.yml",
     "locale/*.json",
     "docs",
@@ -46,8 +49,8 @@
     "CHANGELOG.md"
   ],
   "scripts": {
-    "check": "node --check index.js && node --check relax.js && node --check scripts/bar-component.mjs && node --check scripts/regenerate-client.mjs && node --check scripts/test-relax.mjs",
-    "test": "npm run check && node scripts/test-bar.mjs && node scripts/test-relax.mjs"
+    "check": "node --check index.js && node --check relax.js && node --check multi-repo.js && node --check client-patch.js && node --check client.js && node --check scripts/bar-component.mjs && node --check scripts/regenerate-client.mjs && node --check scripts/test-bar.mjs && node --check scripts/test-relax.mjs && node --check scripts/test-client-patch.mjs && node --check scripts/test-multi-repo.mjs",
+    "test": "npm run check && node scripts/test-bar.mjs && node scripts/test-relax.mjs && node scripts/test-client-patch.mjs && node scripts/test-multi-repo.mjs"
   },
   "dsh": {
     "bundle": {

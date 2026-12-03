@@ -22,14 +22,19 @@
  * instances (and therefore the same `Service.init` symbol) the runtime uses.
  */
 
+import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { pathToFileURL } from 'node:url'
-import { relaxedProjectionOf } from './relax.js'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { composeClientBundle } from './client-patch.js'
+import { MultiRepoTracker } from './multi-repo.js'
+import { normalizePath, relaxedProjectionOf } from './relax.js'
 
 export const inject = ['loader']
 
 const PROJECTION_KEY = 'forgeWorktree'
+const PLUGIN_ID = 'dsh-git-log-worktree'
+const PACKAGE_ROOT = dirname(fileURLToPath(import.meta.url))
 
 /**
  * Locate the shipped `@deepseek-ai` package scope of the running
@@ -99,8 +104,66 @@ async function importShipped(loader, scope, name) {
   return await import(entryUrlOf(scope, name))
 }
 
+/**
+ * Mount the runtime-composed client bundle into `ctx.clientModules` so this
+ * package never ships a static 745KB copy of the official forge-panel bundle.
+ * Reads the installed release's `lib/client.js` from `scope`, patches it in
+ * memory with `composeClientBundle`, and intercepts `reconcilePackage` for
+ * `dsh-git-log-worktree` until disposal.
+ */
+export function mountRuntimeClientBundle(ctx, scope) {
+  const officialClientPath = join(scope, 'dsh-experimental-client-ui-forge', 'lib', 'client.js')
+  const barPath = join(PACKAGE_ROOT, 'scripts', 'bar-component.mjs')
+  const officialSource = readFileSync(officialClientPath, 'utf8')
+  const barSource = readFileSync(barPath, 'utf8')
+  const { code, warnings } = composeClientBundle(officialSource, barSource)
+  for (const warning of warnings) {
+    ctx.logger?.warn?.(`dsh-git-log-worktree: ${warning}`)
+  }
+  const bundle = Buffer.from(code, 'utf8')
+  const rev = createHash('sha1').update(bundle).digest('hex').slice(0, 12)
+
+  const patchRecord = (record) => {
+    if (record === undefined) return false
+    if (record.bundle === bundle && record.entry?.rev === rev) return false
+    record.bundle = bundle
+    record.entry = {
+      ...record.entry,
+      rev,
+      url: `plugins/??${PLUGIN_ID}/client.js&rev=${rev}`,
+    }
+    return true
+  }
+
+  ctx.inject(['clientModules'], (cmCtx) => {
+    const cm = cmCtx.clientModules
+    if (cm === undefined || cm.table === undefined || typeof cm.reconcilePackage !== 'function') return
+    const original = cm.reconcilePackage
+    const hadOwn = Object.prototype.hasOwnProperty.call(cm, 'reconcilePackage')
+    cm.reconcilePackage = function (packageName) {
+      if (packageName !== PLUGIN_ID) return original.call(this, packageName)
+      const prevRev = this.table.get(PLUGIN_ID)?.entry?.rev
+      const changed = original.call(this, packageName)
+      const record = this.table.get(PLUGIN_ID)
+      if (record === undefined) return changed
+      patchRecord(record)
+      return prevRev !== rev
+    }
+    cmCtx.on('dispose', () => {
+      if (hadOwn) cm.reconcilePackage = original
+      else delete cm.reconcilePackage
+    })
+    const existing = cm.table.get(PLUGIN_ID)
+    if (existing !== undefined && patchRecord(existing)) {
+      cm.composed = cm.compose()
+      cm.notifyGraphChanged()
+    }
+  })
+}
+
 export async function apply(ctx, config) {
   const scope = shippedScope()
+  mountRuntimeClientBundle(ctx, scope)
   const [panelModule, worktreeModule, sessionModule, cordisModule, zodModule] = await Promise.all([
     importShipped(ctx.loader, scope, '@deepseek-ai/dsh-experimental-client-ui-forge'),
     importShipped(ctx.loader, scope, '@deepseek-ai/dsh-experimental-worktree'),
@@ -131,15 +194,129 @@ export async function apply(ctx, config) {
     },
   }
 
+  const multiRepo = new MultiRepoTracker({ maxDepth: 2 })
+  let activePanelController = null
+
+  function readJsonBody(req) {
+    return new Promise((resolve, reject) => {
+      const chunks = []
+      let size = 0
+      req.on('data', (chunk) => {
+        size += chunk.length
+        if (size > 65536) { reject(new Error('payload too large')); req.destroy(); return }
+        chunks.push(chunk)
+      })
+      req.on('end', () => {
+        try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')) }
+        catch (err) { reject(err) }
+      })
+      req.on('error', reject)
+    })
+  }
+
+  ctx.inject(['webServer', 'connection'], (wsCtx) => {
+    wsCtx.effect(() => wsCtx.webServer.register({
+      kind: 'exact',
+      path: '/dsh-git-log-worktree/repos',
+      handler: async (req, res) => {
+        const rejection = wsCtx.connection.requestRejection(req)
+        if (rejection !== undefined) { res.statusCode = rejection; res.end(); return }
+        const sendJson = (status, payload) => {
+          res.statusCode = status
+          res.setHeader('content-type', 'application/json; charset=utf-8')
+          res.setHeader('cache-control', 'no-store')
+          res.end(JSON.stringify(payload))
+        }
+        const realCwdOf = (sessionId) => {
+          try { return activePanelController?.realCwdOf(sessionId) ?? '' }
+          catch { return '' }
+        }
+        if (req.method === 'GET') {
+          const query = new URL(req.url ?? '/', 'http://localhost').searchParams
+          const sessionId = query.get('sessionId') ?? ''
+          if (sessionId === '') { sendJson(400, { error: 'missing sessionId' }); return }
+          const forceScan = query.get('refresh') === '1'
+          sendJson(200, multiRepo.getState(sessionId, realCwdOf(sessionId), { forceScan }))
+          return
+        }
+        if (req.method === 'POST') {
+          let body
+          try { body = await readJsonBody(req) }
+          catch { sendJson(400, { error: 'invalid JSON body' }); return }
+          const sessionId = typeof body.sessionId === 'string' ? body.sessionId : ''
+          if (sessionId === '') { sendJson(400, { error: 'missing sessionId' }); return }
+          const realCwd = realCwdOf(sessionId)
+          let state
+          if (body.action === 'select' && typeof body.repo === 'string') {
+            state = multiRepo.selectRepo(sessionId, realCwd, body.repo)
+          } else if (body.action === 'auto-follow') {
+            state = multiRepo.setAutoFollow(sessionId, realCwd, body.enabled === true)
+          } else {
+            sendJson(400, { error: 'unsupported action' })
+            return
+          }
+          if (state.activeRepo !== null) {
+            activePanelController?.switchPanelDirectory(sessionId, state.activeRepo)
+          }
+          sendJson(200, state)
+          return
+        }
+        res.statusCode = 405
+        res.end()
+      },
+    }), 'dsh-git-log-worktree: /dsh-git-log-worktree/repos')
+  })
+
   class ForgeWorktreeBindPanel extends ForgePanelController {
     static inject = ForgePanelController.inject
     static Config = ForgePanelController.Config
 
     #ctx
+    #realWorkingDirectory
 
     constructor(ctx, config) {
       super(ctx, config)
       this.#ctx = ctx
+      this.#realWorkingDirectory = ctx.workingDirectory
+      const realHome = this.home
+      const realWd = this.#realWorkingDirectory
+      const virtualWd = new Proxy(realWd, {
+        get(target, prop, receiver) {
+          if (prop === 'get') {
+            return (session) => multiRepo.resolveDirectory(session, target.get(session))
+          }
+          const value = Reflect.get(target, prop, receiver)
+          return typeof value === 'function' ? value.bind(target) : value
+        },
+      })
+      this.home = new Proxy(realHome, {
+        get(target, prop, receiver) {
+          if (prop === 'workingDirectory') return virtualWd
+          const value = Reflect.get(target, prop, receiver)
+          return typeof value === 'function' ? value.bind(target) : value
+        },
+      })
+      activePanelController = this
+      ctx.on('dispose', () => {
+        if (activePanelController === this) activePanelController = null
+      })
+    }
+
+    realCwdOf(session) {
+      return this.#realWorkingDirectory.get(session)
+    }
+
+    switchPanelDirectory(session, targetDir) {
+      const panel = this.panels?.get(session)
+      if (panel === undefined || typeof targetDir !== 'string' || targetDir === '') return
+      if (panel.current?.directory === targetDir) return
+      panel.publish({
+        ...panel.current,
+        directory: targetDir,
+        checkout: { state: 'pending' },
+        local: null,
+      })
+      panel.reinspect()
     }
 
     async [Service.init]() {
@@ -174,6 +351,19 @@ export async function apply(ctx, config) {
         let initError
         try {
           await super[Service.init]()
+          const multiRepoEvents = this.#ctx.on('session/event', (session, event) => {
+            const realCwd = this.realCwdOf(session)
+            if (event?.type === 'working-directory/change') {
+              const resolved = multiRepo.resolveDirectory(session, event.data?.cwd ?? realCwd)
+              if (resolved !== event.data?.cwd) this.switchPanelDirectory(session, resolved)
+              return
+            }
+            const update = multiRepo.observeEvent(session, realCwd, event)
+            if (update.changed && update.activeRepo !== null) {
+              this.switchPanelDirectory(session, update.activeRepo)
+            }
+          })
+          this.#ctx.effect(() => multiRepoEvents, 'dsh-git-log-worktree: multi-repo event listener')
           return
         } catch (error) {
           initError = error
@@ -264,9 +454,9 @@ export async function apply(ctx, config) {
           const outcome = await child.done
           if (probe.aborted || outcome.exitCode !== 0) return false
           const listed = child.collected.stdout.readFrom(0).text
-          const normalize = value => value.replaceAll('\\', '/').replace(/\/+$/, '').toLowerCase()
+          const target = normalizePath(created.path)
           return !listed.split(/\r?\n/).some(
-            line => line.startsWith('worktree ') && normalize(line.slice('worktree '.length).trim()) === normalize(created.path),
+            line => line.startsWith('worktree ') && normalizePath(line.slice('worktree '.length).trim()) === target,
           )
         } finally {
           child.terminate()
