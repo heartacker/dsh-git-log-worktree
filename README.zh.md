@@ -1,4 +1,4 @@
-# dsh-git-log-worktree
+# dsh-git-log-worktree — 「变更请求」面板增强
 
 [![npm version](https://img.shields.io/npm/v/dsh-git-log-worktree?logo=npm)](https://www.npmjs.com/package/dsh-git-log-worktree)
 [![GitHub stars](https://img.shields.io/github/stars/heartacker/dsh-git-log-worktree?logo=github)](https://github.com/heartacker/dsh-git-log-worktree/stargazers)
@@ -8,15 +8,10 @@
 
 [English](README.md) | 中文
 
-> [!TIP]
-> 开源靠爱发电，也可以靠投喂 —— 一点 token、一杯咖啡，都会变成下一行代码。
-
-| ⚡ 买点 token · 让 AI 写得更 6 | ☕ 请喝杯咖啡 · 给作者提提神 |
-| :---: | :---: |
-| ![微信收款码 · 给 AI 买 token](docs/sponsor-wechat.png) | ![支付宝收款码 · 请作者喝咖啡](docs/sponsor-alipay.png) |
-| 微信扫一扫 | 支付宝扫一扫 |
-
-DeepSeek Harness「变更请求与工作树」面板的增强插件，补齐五件官方面板不做的事：
+DeepSeek Harness「变更请求与工作树」面板的增强插件。宿主半（`index.js`）替换官方
+`forge-panel` 行、在投影注册瞬间换上放宽规则、挂出多仓库路由；客户端半**不再随包分发
+静态副本**——每次宿主启动时从本机安装的官方面板构建在内存中组合（`client-patch.js`），
+天然贴合你实际安装的版本。补齐六件官方面板不做的事：
 
 | 能力 | 说明 |
 |---|---|
@@ -25,51 +20,78 @@ DeepSeek Harness「变更请求与工作树」面板的增强插件，补齐五�
 | **文件树折叠控制** | 文件树（侧栏与"全部文件"下拉菜单）新增"全部折叠 / 全部展开"按钮 |
 | **智能解除** | agent 用 `git worktree remove` 收尾清理（无论是否删分支）视为完工：下一条消息直接在项目目录继续，不再弹恢复卡片 |
 | **会话头部分支徽章** | 会话标题行常驻显示当前分支——工作树内显示绑定工作树的，其他位置显示检出的 |
+| **多仓库工作区** | 会话开在"装着多个独立 git 仓库的父目录"时，徽章变身为子仓库切换菜单（自动跟随 / 锁定 / 重扫），变更标签页跟随所选仓库，不改 agent 真实工作目录 |
 
 绑定后面板的表现与官方一致：工作区行显示分支角标、变更标签页把该工作树作为会话的检出、本地变更以其**基准提交**为对比基准（无需代码托管远端）、目录被删后出现恢复卡片。
 
-```mermaid
-flowchart LR
-    agent["Agent<br/>create_worktree"] --> svc["worktree 服务<br/>建分支 + 检出 + 记录"]
-    svc -->|"plugin:worktree/created"| proj["forgeWorktree 投影<br/>本插件放宽规则"]
-    proj -->|"绑定 created + history"| panel["变更请求面板"]
-    panel --> chip["会话行<br/>分支角标"]
-    panel --> local["本地变更<br/>对比基准提交"]
-    panel --> restore["目录被删后<br/>恢复卡片"]
-    style proj fill:#e8f2ff,stroke:#5b9bd5,stroke-width:2px
-```
+## 🚀 安装
 
-## 安装
-
-### 命令行一键安装
+### CLI 一键安装
 
 ```bash
 dsh plugin --profile web add dsh-git-log-worktree
 ```
 
-### 复制给 AI 助手安装
+### 复制给 AI 安装
 
 > [!TIP]
 > **懒人一键装**：把下面代码块整段复制、粘贴给你的 DSH AI 助手，它会帮你装好 👇
 
 ```text
 为我的 DeepSeek Harness 安装插件 dsh-git-log-worktree ——
-「变更请求与工作树」面板增强：对话中途绑定工作树、目录跟随历史、文件树折叠按钮、智能解除、会话头部分支徽章。
+「变更请求与工作树」面板增强：对话中途绑定工作树、目录跟随历史、文件树折叠按钮、
+智能解除、会话头部分支徽章、多仓库工作区切换。
 GitHub 仓库：https://github.com/heartacker/dsh-git-log-worktree
 包名：dsh-git-log-worktree
 请执行：dsh plugin --profile web add dsh-git-log-worktree
+  或：install_bundle github:heartacker/dsh-git-log-worktree（GitHub 直装）
   或：dsh plugin install file:<仓库本地路径>           （从本地 clone 安装）
 ```
 
-### 从本地目录安装
+### 其他方式
 
-```powershell
-dsh plugin install file:C:/path/to/dsh-git-log-worktree
-```
+- **GitHub 直装**：`install_bundle github:heartacker/dsh-git-log-worktree`（无构建步骤，源码即产物）
+- **本地路径**：`git clone https://github.com/heartacker/dsh-git-log-worktree.git` 后执行 `dsh plugin install file:<clone 路径>`
 
 安装后保持官方「变更请求与工作树」（Change requests & worktrees）组合包**启用**——本插件只禁用其中的 `forge-panel` 行并以自己的行替换它，`worktree`、`tool-worktree`、`forge`、`forge-github`、`forge-session` 仍从官方包加载。
 
 安装或移除后**刷新一次页面**（F5）让新的客户端模块随启动图加载。
+
+> [!TIP]
+> 开源靠爱发电，也可以靠投喂 —— 一点 token、一杯咖啡，都会变成下一行代码。
+
+| ⚡ 买点 token · 让 AI 写得更 6 | ☕ 请喝杯咖啡 · 给作者提提神 |
+| :---: | :---: |
+| ![微信收款码 · 给 AI 买 token](docs/sponsor-wechat.png) | ![支付宝收款码 · 请作者喝咖啡](docs/sponsor-alipay.png) |
+| 微信扫一扫 | 支付宝扫一扫 |
+
+## ✨ 功能速览
+
+一张图看懂六件套：
+
+```mermaid
+flowchart TB
+    subgraph BIND["🔗 绑定与跟随 · 官方只认首条消息前的复选框"]
+        direction LR
+        A1["对话中途 create_worktree"] --> A2["立即关联面板<br/>分支角标 · 基准提交对比 · 恢复流程"]
+        A3["cd 进历史工作树"] --> A4["面板自动重绑该工作树<br/>离开时回到最新创建的"]
+    end
+    subgraph RELEASE["🧹 智能解除 · git worktree remove = 完工"]
+        direction LR
+        R1["注册消失 / 分支已删"] --> R2["下一条消息直接在项目目录继续<br/>不再弹恢复卡片"]
+        R3["目录被外部误删"] --> R4["保留官方恢复卡片"]
+    end
+    subgraph PANEL["🪟 面板增强"]
+        P1["文件树：全部折叠 / 全部展开"]
+    end
+    subgraph CHIP["🏷️ 会话头部徽章 · 永远显示"]
+        direction LR
+        C1["工作树内<br/>分支 @ 基准提交"] --- C2["普通检出<br/>当前分支"] --- C3["多仓库父目录<br/>子仓库切换菜单"]
+    end
+    BIND --> PANEL
+    RELEASE --> PANEL
+    CHIP --> PANEL
+```
 
 ## 使用指南
 
@@ -139,9 +161,29 @@ agent 在工作树里开发完、用 `git worktree remove` 清理（可顺带删
 
 ### 5. 会话头部的分支徽章
 
-会话标题行（"定时任务 · 子智能体 · 全宽"那一排）常驻一枚紧凑徽章，**永远显示**：会话处于绑定工作树内时显示**分支 @ 基准提交**；在其他 git 检出里显示**当前分支**（链接工作树带 `· worktree` 标记，游离头显示"未在分支上"）；**不在 git 仓库内时提示"当前目录不是 Git 仓库"**。悬停显示完整路径；创建中/恢复中（有自己的卡片）时隐藏。
+会话标题行（"定时任务 · 子智能体 · 全宽"那一排）常驻一枚紧凑徽章，**永远显示**：会话处于绑定工作树内时显示**分支 @ 基准提交**；在其他 git 检出里显示**当前分支**（链接工作树带 `· worktree` 标记，游离头显示"未在分支上"）；**不在 git 仓库内时提示"当前目录不是 Git 仓库"**。悬停显示完整路径；创建中/恢复中（有自己的卡片）时隐藏。右键徽章复制当前分支。多仓库父目录下的形态见下节。
 
-## 配置
+### 6. 多仓库工作区（一个父目录，多个仓库）
+
+会话开在一个**装着多个独立 git 仓库的父目录**（父目录自身不在 git 仓库内）时，面板与徽章切换到多仓库形态：
+
+- **自动跟随**（默认开）：变更标签页跟随会话**最近操作**的子仓库——工具调用/结果里出现的仓库路径或名称都会被识别；
+- **徽章 = 切换菜单**：徽章显示 `子仓库 · 分支 ▾`，左键弹出菜单——仓库清单（分支、最近活跃时间）、**自动跟随**开关、↻ 重扫、变更面板入口；点击某个仓库即切换并**锁定**（关闭自动跟随，直到重新打开）；
+- **右键**复制当前分支的行为不变；
+- 只切换面板显示的目标，**不改 agent 的真实工作目录**；
+- 发现规则：向下扫 2 层、跳过 `node_modules` 与隐藏目录等、分支直读 `.git/HEAD`（不拉子进程）、清单缓存 5 秒（↻ 强制重扫）；
+- 会话 `cd` 进某个子仓库后，面板直接跟随该仓库。
+
+```mermaid
+flowchart LR
+    root["父目录<br/>cwd 不在任何 git 仓库内"] --> chip["徽章：子仓库 · 分支 ▾"]
+    chip -->|"左键"| menu["菜单：仓库清单<br/>自动跟随 · ↻ 重扫"]
+    menu -->|"点击仓库"| pin["锁定该仓库<br/>变更标签页跟随"]
+    menu -->|"开自动跟随"| auto["跟随最近操作的仓库"]
+    pin -->|"重新开启自动跟随"| auto
+```
+
+## ⚙️ 配置
 
 无独立配置项。面板的 Config（git 超时、分支数上限等）沿用官方 `forge-panel` 的模式与默认值，可在插件页 `dsh-git-log-worktree` 行上调整。
 
@@ -149,7 +191,8 @@ agent 在工作树里开发完、用 `git worktree remove` 清理（可顺带删
 
 - 中途绑定没有基准**分支名**（服务记录只带基准提交），悬停提示显示提交号而非分支名。
 - 每会话一个绑定：按当前目录所在的工作树，否则最新创建的；其他历史工作树以普通 git 工作树存在。
-- `client.js` 是当前安装的官方面板构建的**补丁副本**（改了模块 id + 增补折叠按钮）。DSH 升级改变面板包结构时本插件会 loudly 失败——按下面「再生成 client.js」更新，或先移除本插件。
+- 多仓库识别基于工具事件里的路径/名称匹配与磁盘扫描（深度 2 层、5 秒缓存）：名字很短的仓库偶尔会被误命中，用菜单里的**锁定 / 自动跟随**开关即可纠正。
+- 客户端增强在宿主启动时从本机官方构建**在内存中组合**：模块 id 锚点失配会大声失败，UI 锚点失配只降级告警、面板保活。升级 DSH 后跑一次 `node scripts/regenerate-client.mjs` 即可验证（见开发者指南）。
 
 ## 开发者指南
 
@@ -157,16 +200,18 @@ agent 在工作树里开发完、用 `git worktree remove` 清理（可顺带删
 
 ```
 dsh-git-log-worktree/
-├── index.js           宿主半边：经运行中 Loader 动态导入官方包，替换面板行，注册时替换投影
+├── index.js           宿主半：Loader 动态导入官方包、替换面板行、运行时组合客户端包、/repos 路由、智能解除
 ├── relax.js           投影规则（纯函数）：中途绑定 + 目录跟随 + 历史记录
-├── client.js          官方面板客户端构建的补丁副本（见下）
+├── multi-repo.js      多仓库发现与跟踪（纯 Node，零 DSH 依赖）
+├── client-patch.js    客户端组合器（纯函数）：模块 id 重打 + 折叠按钮 + 分支徽章注入
+├── client.js          运行时组合的客户端入口存根（包内不携带官方衍生副本）
 ├── cordis.patch.yml   行补丁：禁用 forge-panel，插入 dsh-git-log-worktree 行
 ├── locale/            插件页标题与描述（zh / en）
 ├── docs/DETAIL*.md    插件详情页文档（双语）
 └── icon.svg           插件图标
 ```
 
-宿主半边**不能静态 import `@deepseek-ai/*`**（Node 会从本包目录解析而失败），因此通过运行中 Loader 的 `internal.import` 以安装目录为锚解析——这也保证拿到与运行时相同的模块实例（同一个 `Service.init` symbol）。
+宿主半**不能静态 import `@deepseek-ai/*`**（Node 会从本包目录解析而失败），因此通过运行中 Loader 的 `internal.import` 以安装目录为锚解析——这也保证拿到与运行时相同的模块实例（同一个 `Service.init` symbol）。
 
 ### 投影替换的工作方式
 
@@ -178,29 +223,44 @@ dsh-git-log-worktree/
 
 行激活还容忍装载器的换行竞态：官方行的投影注册可能尚未释放，新行就已激活，因此 init 带退避重试（投影注册是官方 init 的第一个操作，整段重试是干净的）。
 
-### 测试
+### 运行时客户端组合
 
-运行完整测试套件（宿主与脚本语法检查、`scripts/test-bar.mjs` 及 `scripts/test-relax.mjs`）：
+包里的 `client.js` 只是一个空存根——真正的客户端模块在**宿主半装载时**组合：
+
+1. `index.js` 读取本机安装的 `@deepseek-ai/dsh-experimental-client-ui-forge/lib/client.js`；
+2. `client-patch.js`（纯函数）在内存里完成三件事：剥掉 sourceMap 指针、把模块 id 重打为本包名（必须恰好命中一次，否则大声失败）、把两个 UI 增强**文本拼接**进去——折叠按钮注入 `ChangedFiles`，分支徽章组件（`scripts/bar-component.mjs`）注入 `WorktreeProgress` 之前并注册会话头槽位；
+3. 组合产物以内容 sha1 为 rev 写入 `clientModules` 模块表（拦截 `reconcilePackage` 直到卸载），浏览器经 `plugins/??<包名>/client.js&rev=<rev>` 取包，无 mtime 依赖。
+
+两个 UI 增强的锚点失配**只降级**：宿主日志出现 `dsh-git-log-worktree:` 前缀的告警，折叠按钮或徽章缺席，面板本体照常工作。DSH 升级改变面板包结构时，最多丢增强、不会丢面板；模块 id 锚点失配才会让装载大声失败（用下节的脚本验证）。
+
+### 测试
 
 ```sh
 npm test
 ```
 
-### DSH 升级后再生成 client.js
+运行完整测试套件：宿主与脚本语法检查，加四个单元测试套件——`scripts/test-bar.mjs`（徽章组件的渲染状态、交互与 `useSyncExternalStore` 引用稳定性契约——新对象选择器曾把 React 打进无限重渲染、拖崩输入区，这类 bug 会被测试拦下）、`scripts/test-relax.mjs`（投影折叠规则：官方流程保留、中途绑定、目录跟随、去重、大小写）、`scripts/test-client-patch.mjs`（组合与降级、模块表拦截与恢复）、`scripts/test-multi-repo.mjs`（多仓库发现、事件匹配、锁定与自动跟随）。
 
-一条命令从安装的官方构建完整重产派生包——模块 id 重打、sourceMap 剥离、树折叠按钮、会话头分支徽章全部在内：
+### DSH 升级后的验证
 
-```sh
-node scripts/regenerate-client.mjs     # 覆写 client.js
-npm test                               # 语法检查 + test-bar.mjs + test-relax.mjs
-node --check client.js                 # 语法检查
-dsh plugin remove dsh-git-log-worktree
-dsh plugin install file:<本目录>
+运行时组合让升级**自适应**：新装的官方面板构建会在下次宿主启动时被重新组合，无需手工再生成 `client.js`。要确认新版本上锚点仍然恰好命中，用自带 Electron node 跑一次严格验证（只读，不写任何文件）：
+
+```powershell
+$env:DSH_INSTALL_DIR = "<安装目录>\resources\app.asar\dsh\node_modules\@deepseek-ai\dsh"
+$env:ELECTRON_RUN_AS_NODE = "1"
+& "<安装目录>\DeepSeek Harness.exe" scripts/regenerate-client.mjs
+# verified strict client composition ... applied={"treeButtons":true,"branchChip":true}
 ```
 
-`--out <路径>` 可干运行到别处。每个锚点必须恰好命中一次；上游改形会让脚本大声中止，而不是写出坏包。徽章组件的可读源码在 `scripts/bar-component.mjs`，`scripts/test-bar.mjs` 钉死它的 `useSyncExternalStore` 引用稳定性契约（新对象的 选择器曾把 React 打进无限重渲染、拖崩输入区——这类 bug 现在会被测试拦下）。
+`--out <路径>` 可把组合产物写到别处检查。任何锚点失配都会让脚本大声中止，而不是写出坏包。升级后的完整动作：装新版 DSH → 跑一次上面的验证 → 刷新页面。
 
-从打包的 Desktop 布局里读官方构建需要 ASAR 感知的 node：把 `DSH_INSTALL_DIR` 指到安装的 `.../@deepseek-ai/dsh` 包目录，用自带 Electron node 以 `ELECTRON_RUN_AS_NODE` 模式运行脚本。
+### 开发备注（热更新）
+
+> [!WARNING]
+> 客户端增强在**宿主半装载时**组合进内存，不是文件产物：改了 `client-patch.js`、
+> `scripts/bar-component.mjs`、`multi-repo.js` 或 `index.js` 之后，需要让行重载
+> （touch profile 的 `cordis.patch.yml`，或重新安装后重启宿主）才会重新组合；
+> 只刷新页面不会重跑宿主半。
 
 ### 发布
 
@@ -209,7 +269,7 @@ dsh plugin install file:<本目录>
 3. `npm publish`——提交前确认 `registry.npmjs.org/dsh-git-log-worktree` 的 `dist-tags.latest` 是你的版本且 tarball 能下载（新包名可能先出现 `0.0.0-stage` 占位）；
 4. 向 [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) 提交 PR：新增 `data/plugins/<owner>__dsh-git-log-worktree.yml`（分类 `git`）。合并后目录的 npm 包与 CDN 索引自动更新。
 
-> **许可注意**：`client.js` 包含 DeepSeek 官方面板构建的派生副本。DSH 及其面板包以 MIT 发布；发布前请核对当时安装的 `@deepseek-ai/dsh-experimental-client-ui-forge` 的 `license` 字段。
+> **许可注意**：本包**不分发**官方面板构建的衍生副本——客户端增强在每台机器上从用户自行安装的 MIT 官方包在内存中组合，`client.js` 只是空存根。发布前仍建议核对当时安装的 `@deepseek-ai/dsh-experimental-client-ui-forge` 的 `license` 字段。
 
 ### 截图（市场详情页）
 
@@ -219,7 +279,7 @@ dsh plugin install file:<本目录>
 ["assets/screenshot-1.png", "assets/screenshot-2.png"]
 ```
 
-建议拍：① 变更标签页拉宽后树栏 + 折叠按钮，② 对话中途 `create_worktree` 后会话行的分支角标，③ 工作树缺失时的恢复卡片。市场卡片图标需要位图（`png/jpg/webp`，约 96px 方形）；**不收 SVG**——不提供则回退到你的 GitHub 头像。
+建议拍：① 变更标签页拉宽后树栏 + 折叠按钮，② 对话中途 `create_worktree` 后会话行的分支角标，③ 多仓库父目录下徽章的子仓库切换菜单，④ 工作树缺失时的恢复卡片。市场卡片图标需要位图（`png/jpg/webp`，约 96px 方形）；**不收 SVG**——不提供则回退到你的 GitHub 头像。
 
 ### 回滚
 
@@ -228,6 +288,10 @@ dsh plugin remove dsh-git-log-worktree
 ```
 
 官方 `forge-panel` 行自动恢复，所有会话按官方规则重新折叠。
+
+## 版本
+
+变更记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 ---
 

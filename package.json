@@ -1,8 +1,8 @@
 {
   "name": "dsh-git-log-worktree",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
-  "description": "Change-request panel upgrades for DeepSeek Harness: mid-conversation worktree binding, directory-following history, file-tree collapse controls, smart worktree release, and a session-header branch chip.",
+  "description": "Change-request panel upgrades for DeepSeek Harness: mid-conversation worktree binding, directory-following history, file-tree collapse controls, smart worktree release, a session-header branch chip, and multi-repo workspace switching.",
   "license": "MIT",
   "author": "heartacker <heartacker@outlook.com>",
   "repository": {
@@ -24,6 +24,7 @@
     "deepseek-harness",
     "worktree",
     "git",
+    "multi-repo",
     "forge-panel"
   ],
   "exports": {

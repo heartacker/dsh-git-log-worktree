@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "dsh-git-log-worktree · panel upgrades",
-    "description": "Change-request panel upgrades: worktrees created mid-conversation with create_worktree now bind to the session (branch chip, base-commit diff, restore flow); cd-ing into any of the session's created worktrees rebinds the panel to it; the file tree gains collapse-all / expand-all buttons; deliberate git worktree remove releases cleanly instead of holding on the restore card; and a session-header branch chip always shows the active branch. Keep the official \"Change requests & worktrees\" bundle enabled.",
+    "description": "Change-request panel upgrades: worktrees created mid-conversation with create_worktree now bind to the session (branch chip, base-commit diff, restore flow); cd-ing into any of the session's created worktrees rebinds the panel to it; the file tree gains collapse-all / expand-all buttons; deliberate git worktree remove releases cleanly instead of holding on the restore card; and the session-header branch chip doubles as a multi-repo switcher (auto-follow, pin, rescan) when the session sits on a parent folder of several Git repositories. Keep the official \"Change requests & worktrees\" bundle enabled.",
     "detail": "docs/DETAIL.md"
   }
 }

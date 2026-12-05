@@ -5,7 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-05
+
+### Added
+- Multi-repo workspace support (`multi-repo.js`): when a session's working directory is a parent folder of several independent Git repositories, the session-header chip becomes a repo switcher — auto-follow the most recently touched repo, manual pinning, rescan — and the changes tab follows the active sub-repo while the agent's real working directory stays untouched.
+- Auth-guarded host route `GET/POST /dsh-git-log-worktree/repos` powering the chip's repo menu (read-only, 64 KiB body cap).
+- Runtime client-bundle composition (`client-patch.js` + `mountRuntimeClientBundle` in `index.js`): the derived panel bundle is composed in memory from the installed official build at every host startup, so the package no longer ships a static 745 KiB copy and DSH upgrades adapt automatically; optional UI anchors degrade with warnings instead of failing the panel.
+
+### Changed
+- `client.js` is now a runtime-composed entry stub instead of a patched copy of the official panel build; `scripts/regenerate-client.mjs` is a read-only strict verification / dry-run tool (`--out` to inspect the composed output) and is no longer needed to ship or upgrade.
+- README, DETAIL docs, and locale metadata document the multi-repo feature and the runtime composition architecture (six upgrades).
 
 ### Fixed
 - Normalize Windows path separators and trailing slashes in `withinPath()` (`relax.js`).

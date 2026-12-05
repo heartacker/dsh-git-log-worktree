@@ -2,7 +2,7 @@
 
 This bundle replaces the `forge-panel` row of the "Change requests &
 worktrees" bundle; every other row still loads from the shipped packages.
-Five upgrades:
+Six upgrades:
 
 ## 1. Mid-conversation worktree binding
 
@@ -42,7 +42,18 @@ width entries) always shows the current branch: the bound worktree's branch
 and base commit while inside it, else the checkout's branch (a `· worktree`
 marker in a linked worktree, or "Not on a branch" when detached); outside
 any Git repository it shows a muted "not a Git repository" hint. It hides
-during creations and restorations; hover shows the full path.
+during creations and restorations; hover shows the full path. Right-click
+copies the current branch.
+
+## 6. Multi-repo workspaces
+
+When the session's working directory is a parent folder of several
+independent Git repositories (and not itself inside one), the chip becomes a
+repo switcher: auto-follow the most recently touched repo (toggleable),
+click to pin, ↻ to rescan; the changes tab follows the selected repo while
+the agent's real working directory stays untouched. Discovery scans two
+levels deep, skips `node_modules` and hidden folders, and reads branches
+straight from `.git/HEAD` without spawning processes.
 
 ## Requirements
 
@@ -59,9 +70,12 @@ during creations and restorations; hover shows the full path.
 - One binding per session at a time (the worktree containing the current
   directory, else the newest); other past worktrees remain ordinary Git
   worktrees.
-- `client.js` is a patched copy of the official panel build; a DSH upgrade
-  that reshapes the panel package fails this bundle loudly — update or
-  remove it then. Refresh the page after installing or removing.
+- Client enhancements are composed in memory from the official build
+  installed on your machine at host startup (no static copy ships in the
+  package): a module-id anchor mismatch fails the load loudly, while UI
+  anchor mismatches only degrade with warnings and the panel keeps working;
+  verify after a DSH upgrade with `node scripts/regenerate-client.mjs`.
+  Refresh the page after installing or removing.
 
 Installing or removing refolds sessions under the new rules (`stateVersion`
 is two above the shipped one); removal folds them back to shipped semantics.
