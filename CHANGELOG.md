@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - README, DETAIL docs, and locale metadata document the multi-repo feature and the runtime composition architecture (six upgrades).
 
 ### Fixed
+- Cold-boot client mount failure: on a fresh host start the `clientModules` injection could leave the shipped stub entry in the boot graph, so the page loaded the no-op stub and neither the panel nor the branch chip appeared. The mount is now idempotent and self-healing — the `reconcilePackage` interceptor recomposes and republishes right after patching, and a staggered schedule (3/8/20/60s) re-checks the table, re-registering the injection when it never activated and warning loudly if `clientModules` stays unavailable, so the composed bundle lands within seconds of boot without a manual refresh (`index.js`).
 - Normalize Windows path separators and trailing slashes in `withinPath()` (`relax.js`).
 - Preserve `history` updates even when `shipped()` returns state unchanged (`relax.js`).
 - Fix fallback package resolution relative to `node_modules` and clean up retry timers/monkey-patch on dispose (`index.js`).

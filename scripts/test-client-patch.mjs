@@ -98,12 +98,9 @@ test('mountRuntimeClientBundle patches existing entry, intercepts reconcilePacka
 
     const ctx = {
       logger: { warn: () => {} },
-      inject(_deps, cb) {
-        cb({
-          clientModules: cm,
-          on(ev, fn) { if (ev === 'dispose') disposeHandlers.push(fn) },
-        })
-      },
+      clientModules: cm,
+      inject(_deps, cb) { cb() },
+      on(ev, fn) { if (ev === 'dispose') disposeHandlers.push(fn) },
     }
 
     mountRuntimeClientBundle(ctx, tmp)
@@ -118,10 +115,73 @@ test('mountRuntimeClientBundle patches existing entry, intercepts reconcilePacka
     const changedAgain = cm.reconcilePackage('dsh-git-log-worktree')
     assert.equal(changedAgain, false)
     assert.ok(cm.table.get('dsh-git-log-worktree').bundle.toString('utf8').includes('function ForgeWorktreeChip'))
+    // ...and it republishes the graph after the original reset the record to the stub.
+    assert.equal(composeCount, 2)
+    assert.equal(notifyCount, 2)
 
     // Disposal restores original reconcilePackage.
     for (const fn of disposeHandlers) fn()
     assert.equal(cm.reconcilePackage, origReconcile)
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})
+
+test('mountRuntimeClientBundle heals a cold boot: record created after mount', () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'dgw-cold-'))
+  try {
+    const forgeLib = join(tmp, 'dsh-experimental-client-ui-forge', 'lib')
+    mkdirSync(forgeLib, { recursive: true })
+    writeFileSync(join(forgeLib, 'client.js'), minimalOfficial, 'utf8')
+
+    let composeCount = 0
+    let notifyCount = 0
+    const disposeHandlers = []
+    const stubBuf = Buffer.from('stub')
+
+    const cm = {
+      table: new Map(),
+      composed: null,
+      compose() { composeCount++; return { count: composeCount } },
+      notifyGraphChanged() { notifyCount++ },
+      reconcilePackage(pkg) {
+        if (pkg === 'dsh-git-log-worktree') {
+          this.table.set(pkg, {
+            entry: { id: pkg, rev: '000000000000', url: `plugins/??${pkg}/client.js&rev=000000000000` },
+            bundle: stubBuf,
+          })
+          return true
+        }
+        return false
+      },
+    }
+
+    const ctx = {
+      logger: { warn: () => {} },
+      clientModules: cm,
+      inject(_deps, cb) { cb() },
+      on(ev, fn) { if (ev === 'dispose') disposeHandlers.push(fn) },
+    }
+
+    // Mount fires while the table has no record yet (cold boot): installs
+    // the interceptor, composes and publishes nothing.
+    mountRuntimeClientBundle(ctx, tmp)
+    assert.equal(composeCount, 0)
+    assert.equal(notifyCount, 0)
+
+    // The entry is reconciled later — through the interceptor, which must
+    // patch and republish immediately instead of leaving the stub in place.
+    const changed = cm.reconcilePackage('dsh-git-log-worktree')
+    assert.equal(changed, true)
+    const rec = cm.table.get('dsh-git-log-worktree')
+    assert.ok(rec.bundle.toString('utf8').includes('function ForgeWorktreeChip'))
+    assert.notEqual(rec.entry.rev, '000000000000')
+    assert.equal(composeCount, 1)
+    assert.equal(notifyCount, 1)
+
+    // Disposal restores the original reconcilePackage.
+    for (const fn of disposeHandlers) fn()
+    assert.ok(typeof cm.reconcilePackage === 'function')
   } finally {
     rmSync(tmp, { recursive: true, force: true })
   }

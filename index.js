@@ -135,30 +135,67 @@ export function mountRuntimeClientBundle(ctx, scope) {
     return true
   }
 
-  ctx.inject(['clientModules'], (cmCtx) => {
-    const cm = cmCtx.clientModules
-    if (cm === undefined || cm.table === undefined || typeof cm.reconcilePackage !== 'function') return
-    const original = cm.reconcilePackage
-    const hadOwn = Object.prototype.hasOwnProperty.call(cm, 'reconcilePackage')
-    cm.reconcilePackage = function (packageName) {
-      if (packageName !== PLUGIN_ID) return original.call(this, packageName)
-      const prevRev = this.table.get(PLUGIN_ID)?.entry?.rev
-      const changed = original.call(this, packageName)
-      const record = this.table.get(PLUGIN_ID)
-      if (record === undefined) return changed
-      patchRecord(record)
-      return prevRev !== rev
+  // Patch the client-module table: install the reconcilePackage interceptor
+  // once, then patch this package's record whenever it exists. Idempotent —
+  // safe to call from the inject callback, from the interceptor, and from
+  // the staggered self-heal schedule below.
+  let wrappedCm = undefined
+  const ensure = (loud = false) => {
+    const cm = ctx.clientModules
+    if (cm === undefined || cm.table === undefined || typeof cm.reconcilePackage !== 'function') {
+      if (loud) {
+        ctx.logger.warn('dsh-git-log-worktree: clientModules unavailable; the web client keeps the shipped stub entry')
+      }
+      return
     }
-    cmCtx.on('dispose', () => {
-      if (hadOwn) cm.reconcilePackage = original
-      else delete cm.reconcilePackage
-    })
-    const existing = cm.table.get(PLUGIN_ID)
-    if (existing !== undefined && patchRecord(existing)) {
+    if (wrappedCm !== cm) {
+      wrappedCm = cm
+      const original = cm.reconcilePackage
+      const hadOwn = Object.prototype.hasOwnProperty.call(cm, 'reconcilePackage')
+      cm.reconcilePackage = function (packageName) {
+        if (packageName !== PLUGIN_ID) return original.call(this, packageName)
+        const prevRev = this.table.get(PLUGIN_ID)?.entry?.rev
+        const changed = original.call(this, packageName)
+        const record = this.table.get(PLUGIN_ID)
+        if (record === undefined) return changed
+        // The original reconciled the table with the stub entry, and its
+        // caller may or may not recompose afterwards; recompose and republish
+        // here so every graph reader and connected page sees the composed
+        // bundle, not the stub.
+        if (patchRecord(record)) {
+          this.composed = this.compose()
+          this.notifyGraphChanged()
+        }
+        return prevRev !== rev
+      }
+      ctx.on('dispose', () => {
+        if (hadOwn) cm.reconcilePackage = original
+        else delete cm.reconcilePackage
+      })
+    }
+    const record = cm.table.get(PLUGIN_ID)
+    if (record !== undefined && patchRecord(record)) {
       cm.composed = cm.compose()
       cm.notifyGraphChanged()
     }
-  })
+  }
+
+  ctx.inject(['clientModules'], () => ensure())
+  // Cold-boot self-healing: the callback above runs before this package's
+  // entry is reconciled into the table — and on a cold start it has been
+  // observed to leave the stub entry in place entirely (the page then loads
+  // the no-op stub and neither the panel nor the chip appears). Re-check on
+  // a staggered schedule, re-registering the injection when it never
+  // activated; every step is idempotent, and pages already holding the
+  // composed bundle reload nothing on redundant republishes.
+  for (const [delay, loud] of [[3_000, false], [8_000, false], [20_000, false], [60_000, true]]) {
+    const timer = setTimeout(() => {
+      if (ctx.clientModules === undefined) ctx.inject(['clientModules'], () => ensure())
+      ensure(loud)
+    }, delay)
+    timer.unref?.()
+    ctx.on('dispose', () => clearTimeout(timer))
+  }
 }
 
 export async function apply(ctx, config) {
