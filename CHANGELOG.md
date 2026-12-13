@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Per-build anchor generations in `composeClientBundle`: the tree-rows anchor and the chip's slot are tried newest-first against known official build shapes (0.3.0 session panel, 0.2.x session header); an unknown shape degrades that enhancement with a warning instead of splicing into a missing slot (`client-patch.js`, `scripts/test-client-patch.mjs`).
+- Auto-reconnect for the panel's live updates: the official panel shows the persistent "status updates stopped" banner whenever its stream to the host ends (host restart, plugin reload, Remote error) and only recovers on a manual retry. The branch chip now watches the panel store and reconnects automatically with capped exponential backoff (2s→30s, five attempts, counter resets on recovery); on 0.2.x builds without a reconnect face it stays a no-op (`scripts/bar-component.mjs`, `client-patch.js`).
 
 ### Fixed
 - Host crash after a failed activation: the cold-boot self-heal timers read `ctx.clientModules` while the service was not in the context's inject list — cordis rejects that access, and the uncaught timer error took down the whole host. Timers now run entirely against a reference captured inside the injection callback, re-register the injection at most once, and wrap every step in a guarded try/catch (`index.js`).

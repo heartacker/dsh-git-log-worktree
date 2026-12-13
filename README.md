@@ -22,7 +22,7 @@ leaves out:
 | **Directory-following history** | Every creation is remembered; `cd` into any of the session's past worktrees and the panel rebinds to it, falling back to the newest while working elsewhere |
 | **File-tree collapse controls** | The changes-tab file tree (side pane and "All files" dropdown) gains collapse-all / expand-all buttons |
 | **Smart worktree release** | A worktree cleaned up with `git worktree remove` (with or without the branch) reads as finished work: the next message continues in the project directory instead of waiting on the restore card |
-| **Session-panel branch chip** | A compact chip in the session panel's environment row always shows the current branch — the bound worktree's, or the checkout's while working outside worktrees |
+| **Session-panel branch chip** | A compact chip in the session panel's environment row always shows the current branch — the bound worktree's, or the checkout's while working outside worktrees. It also auto-reconnects the panel's live updates when the official "status updates stopped" banner appears |
 | **Multi-repo workspaces** | When the session sits on a parent folder of several independent Git repositories, the chip becomes a repo switcher (auto-follow / pin / rescan) and the changes tab follows the selected repo — without changing the agent's real working directory |
 
 Once bound, the panel behaves exactly as the official flow does: the session

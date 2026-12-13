@@ -58,16 +58,16 @@ const worktree=state.worktree;
 if(worktree!=null&&worktree.creation==null&&worktree.missing==null&&worktree.created!=null){
 const created=worktree.created;
 const path=String(created.path??"");
-return{kind:"worktree",detached:false,branch:String(created.branch??""),folder:dgwFolderOf(path),detail:"@"+String(created.baseCommit??"").slice(0,8),linked:false,title:path,error:""}}
+ return{kind:"worktree",detached:false,branch:String(created.branch??""),folder:dgwFolderOf(path),detail:"@"+String(created.baseCommit??"").slice(0,8),linked:false,title:path,error:"",disconnected:snapshot.disconnected===true}}
 const checkout=state.checkout;
 if(checkout==null||checkout.state==="pending")return null;
-if(checkout.state==="none")return{kind:"none",title:directory,error:""};
-if(checkout.state==="failed")return{kind:"failed",title:directory,error:typeof checkout.message==="string"?checkout.message:""};
+ if(checkout.state==="none")return{kind:"none",title:directory,error:"",disconnected:snapshot.disconnected===true};
+ if(checkout.state==="failed")return{kind:"failed",title:directory,error:typeof checkout.message==="string"?checkout.message:"",disconnected:snapshot.disconnected===true};
 const facts=checkout.checkout;
 if(facts==null||(facts.branch==null&&facts.commit==null))return{kind:"none",title:directory,error:""};
 const root=String(facts.root??"");
 const detached=facts.branch==null;
-return{kind:"checkout",detached,branch:detached?null:String(facts.branch),folder:dgwFolderOf(root),detail:facts.commit==null?"":"@"+facts.commit,linked:facts.linked===true,title:root,error:""}
+ return{kind:"checkout",detached,branch:detached?null:String(facts.branch),folder:dgwFolderOf(root),detail:facts.commit==null?"":"@"+facts.commit,linked:facts.linked===true,title:root,error:"",disconnected:snapshot.disconnected===true}
 }
 
 function dgwBarInfo(snapshot){
@@ -100,6 +100,7 @@ function ForgeWorktreeChip(props){
 dgwEnsureStyle();
 const info=typeof props.usePanel==="function"?props.usePanel(dgwBarInfo):null;
 const pressed=typeof props.useVisible==="function"?props.useVisible(current=>current):false;
+const reconnect=typeof props.reconnect==="function"?props.reconnect:null;
 const[copied,setCopied]=(0,react.useState)(false);
 const[multi,setMulti]=(0,react.useState)(null);
 const[menuOpen,setMenuOpen]=(0,react.useState)(false);
@@ -107,10 +108,24 @@ const[menuPos,setMenuPos]=(0,react.useState)({top:44,left:12});
 const chipRef=(0,react.useRef)(null);
 const menuRef=(0,react.useRef)(null);
 const timerRef=(0,react.useRef)(null);
+const reconnectAttempts=(0,react.useRef)(0);
 const sessionId=typeof props.sessionId==="string"?props.sessionId:"";
 const infoTitle=info==null?"":(info.title||"");
+const disconnected=info!=null&&info.disconnected===true;
 
 (0,react.useEffect)(()=>()=>{if(timerRef.current!==null)clearTimeout(timerRef.current)},[]);
+
+// The panel marks itself disconnected when its live stream to the host ends
+// (host restart, plugin reload, Remote error) and only offers a manual
+// retry. Auto-reconnect from here with capped exponential backoff; the
+// counter resets as soon as a frame arrives (disconnected flips false).
+(0,react.useEffect)(()=>{
+if(!reconnect||!disconnected)return;
+if(reconnectAttempts.current>=5)return;
+const delay=Math.min(30000,2000*2**reconnectAttempts.current);
+const timer=setTimeout(()=>{reconnectAttempts.current+=1;try{reconnect()}catch(error){}},delay);
+return()=>clearTimeout(timer)},[reconnect,disconnected]);
+(0,react.useEffect)(()=>{if(!disconnected)reconnectAttempts.current=0},[disconnected]);
 
 (0,react.useEffect)(()=>{
 if(sessionId===""||typeof fetch!=="function")return;

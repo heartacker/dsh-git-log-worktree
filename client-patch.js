@@ -92,7 +92,7 @@ export function composeClientBundle(officialSource, barComponentSource, options 
     {
       // 0.3.0 session panel: environment rows beside forge.checkout.
       marker: 'conversation.session.panel.environment.row',
-      reg: 'ctx.slots.inject(`conversation.session.panel.environment.row`,()=>ctx.slots.register({name:`conversation.session.panel.environment.row`,id:`dsh-git-log-worktree.chip`,order:10,locale:NS,inject:sessionId=>{const store=storesOf(sessionId);return{sessionId,hooks:{panel:store.panel.hooks.panel,visible:store.visibility?.hooks?.visible}}}},ForgeWorktreeChip));',
+      reg: 'ctx.slots.inject(`conversation.session.panel.environment.row`,()=>ctx.slots.register({name:`conversation.session.panel.environment.row`,id:`dsh-git-log-worktree.chip`,order:10,locale:NS,inject:sessionId=>{const store=storesOf(sessionId);return{sessionId,hooks:{panel:store.panel.hooks.panel,visible:store.visibility?.hooks?.visible},reconnect:store.panel.reconnect}}},ForgeWorktreeChip));',
     },
     {
       // 0.2.x session header: the changes pane was a sidebar-right tab.

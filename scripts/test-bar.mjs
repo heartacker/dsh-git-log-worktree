@@ -35,6 +35,7 @@ const snapshots = {
   worktree: { state: { directory: 'C:/repo/.agents/worktrees/dsh/feat/x', worktree: { creation: null, missing: null, created: { path: 'C:/repo/.agents/worktrees/dsh/feat/x', branch: 'dsh/feat/x', baseCommit: '959b25a04b4fba29', repositoryRoot: 'C:/repo' } }, checkout: { state: 'pending' } } },
   pending: { state: { worktree: { creation: null, missing: null, created: null }, checkout: { state: 'pending' } } },
   failed: { state: { directory: 'C:/repo/broken', worktree: { creation: null, missing: null, created: null }, checkout: { state: 'failed', message: 'boom' } } },
+  disconnected: { disconnected: true, state: { directory: 'C:/repo/my-repo', worktree: { creation: null, missing: null, created: null }, checkout: { state: 'ready', checkout: { root: 'C:/repo/my-repo', branch: 'main', commit: 'a1b2c3d4e5', linked: false } } } },
 }
 
 let failures = 0
@@ -57,6 +58,27 @@ for (const [name, snapshot] of Object.entries(snapshots)) {
     : inner.props.children.filter(Boolean).map(c => typeof c === 'string' ? c : (c.props.children ?? '[' + c.type + ']')).join(' | ')
   console.log((stable ? 'stable' : 'UNSTABLE!!') + ' [' + name + '] -> ' + summary)
   if (!stable) failures++
+}
+
+// Interaction & tooltip assertions
+try {
+  // disconnected flag rides through the memoized info and stays stable
+  const a = dgwBarInfo(snapshots.disconnected)
+  const b = dgwBarInfo(snapshots.disconnected)
+  assert.equal(a, b, 'dgwBarInfo must stay reference-stable for the same snapshot')
+  assert.equal(a.disconnected, true, 'disconnected flag must surface in the computed info')
+  assert.equal(dgwBarInfo(snapshots.ready).disconnected, false, 'connected snapshots report disconnected:false')
+  // rendering with a reconnect callback must not throw
+  const node = ForgeWorktreeChip({
+    usePanel: selector => selector(snapshots.disconnected),
+    reconnect: () => {},
+    t: key => 'T(' + key + ')',
+  })
+  assert.ok(node, 'chip renders while disconnected')
+  console.log('PASS auto-reconnect plumbing (info flag, stability, render)')
+} catch (error) {
+  failures++
+  console.log('FAIL auto-reconnect plumbing: ' + (error && error.message))
 }
 
 // Interaction & tooltip assertions

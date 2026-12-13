@@ -75,6 +75,7 @@ test('composes the 0.3.0 session-panel build: chip moves to the environment row'
   assert.ok(code.includes('id:`dsh-git-log-worktree.chip`'))
   assert.ok(code.includes('conversation.session.panel.environment.row`,id:`dsh-git-log-worktree.chip`,order:10'))
   assert.ok(code.includes('store.visibility?.hooks?.visible'))
+  assert.ok(code.includes('reconnect:store.panel.reconnect'))
   assert.ok(!code.includes('sidebarRight.openTab'))
   assert.ok(!code.includes('conversation.session.header.utilities'))
   assert.ok(code.includes('forge-collapse-all'))
