@@ -16,6 +16,19 @@ const minimalOfficial = [
   'window.__ModuleLoader__.load({id:`@deepseek-ai/dsh-experimental-client-ui-forge`,factory:require=>{',
   'function ChangedFiles(props){const tree=(0,react.useMemo)(()=>changedFileTree(props.files),[props.files]);return[x({onClick:event=>{event.stopPropagation()}})}),(0,react_jsx_runtime.jsx)(`div`,{ref:rows,})]}',
   'function WorktreeProgress(){return null}',
+  'var TAB_KIND=0;',
+  'ctx.slots.inject(`shell.overlay`,()=>ctx.slots.register({name:`shell.overlay`,id:`forge-panel.toast`}));',
+  '}});',
+  '//# sourceMappingURL=client.js.map',
+].join('\n')
+
+// 0.3.0 session-panel build: the rows div follows the filter Input, the
+// official panel registers environment rows, and TAB_KIND is gone.
+const minimalOfficialV030 = [
+  'window.__ModuleLoader__.load({id:`@deepseek-ai/dsh-experimental-client-ui-forge`,factory:require=>{',
+  'function ChangedFiles(props){const tree=(0,react.useMemo)(()=>changedFileTree(props.files),[props.files]);return[x({onChange:changeQuery,onKeyDown:holdArrows})}),(0,react_jsx_runtime.jsx)(`div`,{ref:rows,})]}',
+  'function WorktreeProgress(){return null}',
+  'ctx.slots.inject(`conversation.session.panel.environment.row`,function*(){yield ctx.slots.register({name:`conversation.session.panel.environment.row`,id:`forge.checkout`})});',
   'ctx.slots.inject(`shell.overlay`,()=>ctx.slots.register({name:`shell.overlay`,id:`forge-panel.toast`}));',
   '}});',
   '//# sourceMappingURL=client.js.map',
@@ -52,6 +65,19 @@ test('degrades gracefully with warnings when optional UI anchors change', () => 
   assert.ok(code.includes('id:`dsh-git-log-worktree`'))
   assert.deepEqual(applied, { treeButtons: false, branchChip: false })
   assert.equal(warnings.length, 2)
+})
+
+test('composes the 0.3.0 session-panel build: chip moves to the environment row', () => {
+  const { code, warnings, applied } = composeClientBundle(minimalOfficialV030, barSource, { strict: true })
+  assert.deepEqual(warnings, [])
+  assert.deepEqual(applied, { treeButtons: true, branchChip: true })
+  assert.ok(code.includes('id:`dsh-git-log-worktree`'))
+  assert.ok(code.includes('id:`dsh-git-log-worktree.chip`'))
+  assert.ok(code.includes('conversation.session.panel.environment.row`,id:`dsh-git-log-worktree.chip`,order:10'))
+  assert.ok(code.includes('store.visibility?.hooks?.visible'))
+  assert.ok(!code.includes('sidebarRight.openTab'))
+  assert.ok(!code.includes('conversation.session.header.utilities'))
+  assert.ok(code.includes('forge-collapse-all'))
 })
 
 test('throws when official module id is missing', () => {
@@ -99,7 +125,7 @@ test('mountRuntimeClientBundle patches existing entry, intercepts reconcilePacka
     const ctx = {
       logger: { warn: () => {} },
       clientModules: cm,
-      inject(_deps, cb) { cb() },
+      inject(_deps, cb) { cb({ clientModules: cm }) },
       on(ev, fn) { if (ev === 'dispose') disposeHandlers.push(fn) },
     }
 
@@ -159,7 +185,7 @@ test('mountRuntimeClientBundle heals a cold boot: record created after mount', (
     const ctx = {
       logger: { warn: () => {} },
       clientModules: cm,
-      inject(_deps, cb) { cb() },
+      inject(_deps, cb) { cb({ clientModules: cm }) },
       on(ev, fn) { if (ev === 'dispose') disposeHandlers.push(fn) },
     }
 

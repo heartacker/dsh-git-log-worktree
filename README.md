@@ -22,7 +22,7 @@ leaves out:
 | **Directory-following history** | Every creation is remembered; `cd` into any of the session's past worktrees and the panel rebinds to it, falling back to the newest while working elsewhere |
 | **File-tree collapse controls** | The changes-tab file tree (side pane and "All files" dropdown) gains collapse-all / expand-all buttons |
 | **Smart worktree release** | A worktree cleaned up with `git worktree remove` (with or without the branch) reads as finished work: the next message continues in the project directory instead of waiting on the restore card |
-| **Session-header branch chip** | A compact chip in the session header always shows the current branch — the bound worktree's, or the checkout's while working outside worktrees |
+| **Session-panel branch chip** | A compact chip in the session panel's environment row always shows the current branch — the bound worktree's, or the checkout's while working outside worktrees |
 | **Multi-repo workspaces** | When the session sits on a parent folder of several independent Git repositories, the chip becomes a repo switcher (auto-follow / pin / rescan) and the changes tab follows the selected repo — without changing the agent's real working directory |
 
 Once bound, the panel behaves exactly as the official flow does: the session
@@ -46,7 +46,7 @@ dsh plugin --profile web add dsh-git-log-worktree
 ```text
 Install the dsh-git-log-worktree plugin for my DeepSeek Harness:
 change-request panel upgrades — mid-conversation worktree binding, directory-following
-history, file-tree collapse controls, smart worktree release, the session-header branch
+history, file-tree collapse controls, smart worktree release, the session-panel branch
 chip, and multi-repo workspace switching.
 GitHub: https://github.com/heartacker/dsh-git-log-worktree
 Package: dsh-git-log-worktree
@@ -95,7 +95,7 @@ flowchart TB
     subgraph PANEL["🪟 Panel upgrades"]
         P1["File tree: collapse-all / expand-all"]
     end
-    subgraph CHIP["🏷️ Session-header chip · always visible"]
+    subgraph CHIP["🏷️ Session-panel chip · always visible"]
         direction LR
         C1["Inside worktree<br/>branch @ base commit"] --- C2["Plain checkout<br/>current branch"] --- C3["Multi-repo parent<br/>repo switcher menu"]
     end
@@ -419,5 +419,26 @@ See [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
-Compatibility: DSH 0.2.2-rc.5 (panel package
-`@deepseek-ai/dsh-experimental-client-ui-forge` of the same release).
+## Version compatibility
+
+This plugin tracks DSH release lines closely, by design:
+
+- **`engines.dsh` is the hard gate.** The host half subclasses the shipped
+  panel controller and resolves shipped packages through the running Loader,
+  so an API break must fail loudly at activation — a refusal — instead of
+  half-loading. The range covers only verified releases
+  (`>=0.3.0-rc.1 <0.4.0-0`); widening it to bridge an API break is not
+  compatibility, it is a crash waiting to happen.
+- **The client half is version-tolerant.** `composeClientBundle` composes
+  from whatever official build is installed and keys its splices to known
+  build shapes, tried newest-first (0.3.0 session panel, 0.2.x session
+  header). An unknown shape degrades that enhancement with a warning while
+  the panel itself keeps working.
+- **Every upgrade is verified before it ships**: `npm test`, plus
+  `scripts/regenerate-client.mjs`, which runs the composer in strict mode
+  against the installed release's own `client.js` and fails on any anchor
+  that no longer matches exactly once.
+
+After a DSH upgrade, re-run those two. A green strict pass means the plugin
+follows the new release as-is; a failure names the anchor whose official
+shape changed — the exact splice to migrate.

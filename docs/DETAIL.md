@@ -35,10 +35,10 @@ branch deleted — the next message continues in the project directory instead
 of waiting on the restore card. A removal that left the registration and
 branch behind (an external or accidental deletion) keeps the shipped card.
 
-## 5. Branch chip in the session header
+## 5. Branch chip in the session panel
 
-A compact chip in the session header row (beside the schedule, subagent, and
-width entries) always shows the current branch: the bound worktree's branch
+A compact chip in the session panel's environment row (beside the project and
+checkout rows) always shows the current branch: the bound worktree's branch
 and base commit while inside it, else the checkout's branch (a `· worktree`
 marker in a linked worktree, or "Not on a branch" when detached); outside
 any Git repository it shows a muted "not a Git repository" hint. It hides

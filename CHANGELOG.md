@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-13
+
+### Changed
+- DSH 0.3.0 migration; `engines.dsh` is now `>=0.3.0-rc.1 <0.4.0-0`. `pluginRecordOf` moved from `@deepseek-ai/dsh-session` to `@deepseek-ai/dsh-session-store` and is imported from there (`index.js`).
+- The branch chip follows the official panel's move: DSH 0.3.0 replaces the session-header utilities slot with the session panel, so the chip registers into `conversation.session.panel.environment.row` (order 10, beside `forge.checkout`) and no longer toggles the retired sidebar-right changes tab — click keeps the multi-repo menu, right-click keeps branch copy (`client-patch.js`).
+- `dsh.client.inject` follows the official 0.3.0 forge panel's 11-module list (adds `dsh-api-remote-access`, `dsh-client-ui-responsive`, `dsh-client-ui-session-panel`).
+
+### Added
+- Per-build anchor generations in `composeClientBundle`: the tree-rows anchor and the chip's slot are tried newest-first against known official build shapes (0.3.0 session panel, 0.2.x session header); an unknown shape degrades that enhancement with a warning instead of splicing into a missing slot (`client-patch.js`, `scripts/test-client-patch.mjs`).
+
+### Fixed
+- Host crash after a failed activation: the cold-boot self-heal timers read `ctx.clientModules` while the service was not in the context's inject list — cordis rejects that access, and the uncaught timer error took down the whole host. Timers now run entirely against a reference captured inside the injection callback, re-register the injection at most once, and wrap every step in a guarded try/catch (`index.js`).
+
 ## [0.2.0] - 2026-12-05
 
 ### Added

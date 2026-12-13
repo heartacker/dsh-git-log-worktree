@@ -140,11 +140,20 @@ export function mountRuntimeClientBundle(ctx, scope) {
   // safe to call from the inject callback, from the interceptor, and from
   // the staggered self-heal schedule below.
   let wrappedCm = undefined
+  let cmRef = undefined
+  let injectionActivated = false
+  let reRegistered = false
   const ensure = (loud = false) => {
-    const cm = ctx.clientModules
-    if (cm === undefined || cm.table === undefined || typeof cm.reconcilePackage !== 'function') {
+    const cm = cmRef
+    if (cm === undefined) {
       if (loud) {
-        ctx.logger.warn('dsh-git-log-worktree: clientModules unavailable; the web client keeps the shipped stub entry')
+        ctx.logger?.warn?.('dsh-git-log-worktree: the clientModules injection never activated; the web client keeps the shipped stub entry')
+      }
+      return
+    }
+    if (cm.table === undefined || typeof cm.reconcilePackage !== 'function') {
+      if (loud) {
+        ctx.logger?.warn?.('dsh-git-log-worktree: clientModules exposes no reconcilePackage table; the web client keeps the shipped stub entry')
       }
       return
     }
@@ -180,18 +189,33 @@ export function mountRuntimeClientBundle(ctx, scope) {
     }
   }
 
-  ctx.inject(['clientModules'], () => ensure())
+  const activate = (cmCtx) => {
+    injectionActivated = true
+    cmRef = cmCtx?.clientModules
+    ensure()
+  }
+
+  ctx.inject(['clientModules'], activate)
   // Cold-boot self-healing: the callback above runs before this package's
   // entry is reconciled into the table — and on a cold start it has been
   // observed to leave the stub entry in place entirely (the page then loads
   // the no-op stub and neither the panel nor the chip appears). Re-check on
   // a staggered schedule, re-registering the injection when it never
-  // activated; every step is idempotent, and pages already holding the
-  // composed bundle reload nothing on redundant republishes.
+  // activated. Timers must never read `ctx.clientModules` themselves: the
+  // service is not in this context's inject list, cordis rejects that
+  // access, and an uncaught timer error takes down the whole host — so
+  // every step below runs against the captured reference and is guarded.
   for (const [delay, loud] of [[3_000, false], [8_000, false], [20_000, false], [60_000, true]]) {
     const timer = setTimeout(() => {
-      if (ctx.clientModules === undefined) ctx.inject(['clientModules'], () => ensure())
-      ensure(loud)
+      try {
+        if (!injectionActivated && !reRegistered) {
+          reRegistered = true
+          ctx.inject(['clientModules'], activate)
+        }
+        ensure(loud)
+      } catch (error) {
+        ctx.logger?.warn?.(`dsh-git-log-worktree: client mount self-check failed: ${error instanceof Error ? error.message : String(error)}`)
+      }
     }, delay)
     timer.unref?.()
     ctx.on('dispose', () => clearTimeout(timer))
@@ -204,7 +228,7 @@ export async function apply(ctx, config) {
   const [panelModule, worktreeModule, sessionModule, cordisModule, zodModule] = await Promise.all([
     importShipped(ctx.loader, scope, '@deepseek-ai/dsh-experimental-client-ui-forge'),
     importShipped(ctx.loader, scope, '@deepseek-ai/dsh-experimental-worktree'),
-    importShipped(ctx.loader, scope, '@deepseek-ai/dsh-session'),
+    importShipped(ctx.loader, scope, '@deepseek-ai/dsh-session-store'),
     importShipped(ctx.loader, scope, '@deepseek-ai/cordis'),
     importShipped(ctx.loader, scope, 'zod'),
   ])
@@ -219,7 +243,7 @@ export async function apply(ctx, config) {
   if (typeof CREATED_RECORD !== 'string' || typeof createdWorktreeSchema?.safeParse !== 'function') {
     throw new Error('dsh-git-log-worktree: the shipped worktree package exports no creation record constants')
   }
-  if (typeof pluginRecordOf !== 'function') throw new Error('dsh-git-log-worktree: the shipped session package exports no pluginRecordOf')
+  if (typeof pluginRecordOf !== 'function') throw new Error('dsh-git-log-worktree: the shipped session-store package exports no pluginRecordOf')
   if (typeof zod?.array !== 'function') throw new Error('dsh-git-log-worktree: zod could not be resolved from the installed release')
 
   const hooks = {
