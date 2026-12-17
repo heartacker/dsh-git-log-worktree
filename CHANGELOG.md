@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.1] - 2026-12-17
+
+### Fixed
+- Locate the shipped `@deepseek-ai` package scope under the DSH NEXT desktop layout (`app.asar/node_modules`, no intermediate `dsh` directory); the desktop host no longer sets `DSH_INSTALL_DIR`, so the resources fallback now tries the NEXT layout first and keeps the legacy one. This unblocks plugin activation on DSH NEXT (`dsh-desktop-next` ≥ 2.0 / `@deepseek-ai/dsh` 0.3.0-rc.3).
+
 ## [0.3.0] - 2026-12-13
 
 ### Changed

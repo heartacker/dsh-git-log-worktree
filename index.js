@@ -47,6 +47,9 @@ function shippedScope() {
   const managed = process.env.DSH_INSTALL_DIR
   if (typeof managed === 'string' && managed !== '') candidates.push(dirname(managed))
   if (typeof process.resourcesPath === 'string' && process.resourcesPath !== '') {
+    /* DSH NEXT 桌面(dsh-desktop-next ≥ 2.0 / @deepseek-ai/dsh 0.3.0)把包作用域
+       直接放在 app.asar/node_modules;旧桌面版则在中间多一层 dsh 目录。 */
+    candidates.push(join(process.resourcesPath, 'app.asar', 'node_modules', '@deepseek-ai'))
     candidates.push(join(process.resourcesPath, 'app.asar', 'dsh', 'node_modules', '@deepseek-ai'))
   }
   for (const scope of candidates) {
